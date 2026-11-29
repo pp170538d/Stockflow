@@ -135,58 +135,63 @@ export class RequestPageComponent implements OnInit {
             this.uploading.set(false);
         }
     }
+
     activityLabel(
         activity: RequestActivityItem
     ): string {
+        const actor =
+            activity.actor_name?.trim() ||
+            'System';
+
         const fileName =
             activity.event_data?.['file_name'];
 
+        const safeFileName =
+            typeof fileName === 'string' &&
+                fileName.trim()
+                ? fileName
+                : null;
+
         switch (activity.event_type) {
             case 'CREATED':
-                return 'Request created';
+                return `${actor} created the request`;
 
             case 'ASSIGNED':
-                return 'Request assigned';
+                return `${actor} assigned the request`;
 
             case 'STARTED':
-                return 'Work started';
+                return `${actor} started working`;
 
             case 'COMMENT_ADDED':
-                return 'Comment added';
+                return `${actor} added a comment`;
 
             case 'ATTACHMENT_ADDED':
-                return (
-                    typeof fileName === 'string' &&
-                    fileName.trim()
-                )
-                    ? `Attachment added: ${fileName}`
-                    : 'Attachment added';
+                return safeFileName
+                    ? `${actor} added ${safeFileName}`
+                    : `${actor} added an attachment`;
 
             case 'ATTACHMENT_REMOVED':
-                return (
-                    typeof fileName === 'string' &&
-                    fileName.trim()
-                )
-                    ? `Attachment removed: ${fileName}`
-                    : 'Attachment removed';
+                return safeFileName
+                    ? `${actor} removed ${safeFileName}`
+                    : `${actor} removed an attachment`;
 
             case 'CLARIFICATION_REQUESTED':
-                return 'Clarification requested';
+                return `${actor} requested clarification`;
 
             case 'CLARIFICATION_PROVIDED':
-                return 'Clarification provided';
+                return `${actor} provided clarification`;
 
             case 'RESOLVED':
-                return 'Request resolved';
+                return `${actor} resolved the request`;
 
             case 'REOPENED':
-                return 'Request reopened';
+                return `${actor} reopened the request`;
 
             case 'CANCELLED':
-                return 'Request cancelled';
+                return `${actor} cancelled the request`;
 
             case 'RELATED_OPERATION_COMPLETED':
-                return 'Related operation completed';
+                return `${actor} completed the related operation`;
 
             default:
                 return this.eventLabel(activity);

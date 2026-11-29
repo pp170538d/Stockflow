@@ -195,6 +195,7 @@ export interface RequestActivityItem {
   message?: string;
   event_type?: string;
   actor_id?: string | null;
+  actor_name?: string;
   event_data?: Record<string, unknown>;
   created_at: string;
 }
