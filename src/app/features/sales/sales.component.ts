@@ -1,4 +1,5 @@
 
+
 import { Component, HostListener, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -32,6 +33,11 @@ interface SaleGroup {
   units: number;
   /** Paid incl. VAT; null when no line has a price. */
   amount: number | null;
+  isReversed: boolean;
+  correctionReason: string | null;
+  reversedAt: string | null;
+  reversalReference: string | null;
+  reversedByName: string | null;
 }
 
 /** Receipt totals. Prices are final (incl. VAT); VAT is taken out of them. */
@@ -177,6 +183,11 @@ export class SalesComponent implements OnInit {
   readonly auth = inject(AuthService);
   private toast = inject(ToastService);
 
+  readonly correctionOpen = signal(false);
+  readonly correctionTarget = signal<SaleGroup | null>(null);
+  readonly correctionReason = signal('');
+  readonly correctionError = signal<string | null>(null);
+
   readonly isAdmin = computed(() => this.auth.isAdmin());
   readonly isManager = computed(() => this.auth.isManager());
   readonly canSelectLocation = computed(() => this.auth.isAdmin() || this.auth.isManager());
@@ -185,6 +196,8 @@ export class SalesComponent implements OnInit {
   readonly selectedObjectId = signal<string>('');
   readonly rangeDays = signal<number | null>(30);
   readonly search = signal<string>('');
+  readonly saleStatus = signal<'ALL' | 'ACTIVE' | 'REVERSED'>('ALL');
+  readonly saleSort = signal<'NEWEST' | 'OLDEST'>('NEWEST');
   readonly hovered = signal<number | null>(null);
   readonly flashRef = signal<string | null>(null);
   readonly mobileBasketOpen = signal(false);
@@ -239,6 +252,8 @@ readonly reportLocations = computed(() =>
         objectId: this.selectedObjectId(),
         rangeDays: this.rangeDays(),
         search: this.search(),
+        status: this.saleStatus(),
+        sort: this.saleSort(),
       }),
       this.svc.loadInsights(this.selectedObjectId(), this.rangeDays()),
     ]);
@@ -267,11 +282,31 @@ readonly reportLocations = computed(() =>
     this.searchTimer = setTimeout(() => void this.reload(1), 250);
   }
 
+  setSaleStatus(value: string): void {
+    this.saleStatus.set(value as 'ALL' | 'ACTIVE' | 'REVERSED');
+    void this.reload(1);
+  }
+
+  setSaleSort(value: string): void {
+    this.saleSort.set(value as 'NEWEST' | 'OLDEST');
+    void this.reload(1);
+  }
+
+  clearSalesFilters(): void {
+    this.search.set('');
+    this.saleStatus.set('ALL');
+    this.rangeDays.set(30);
+    this.saleSort.set('NEWEST');
+    void this.reload(1);
+  }
+
   previous(): void {
     void this.svc.previous({
       objectId: this.selectedObjectId(),
       rangeDays: this.rangeDays(),
       search: this.search(),
+      status: this.saleStatus(),
+      sort: this.saleSort(),
     });
   }
 
@@ -280,6 +315,8 @@ readonly reportLocations = computed(() =>
       objectId: this.selectedObjectId(),
       rangeDays: this.rangeDays(),
       search: this.search(),
+      status: this.saleStatus(),
+      sort: this.saleSort(),
     });
   }
 
@@ -461,6 +498,11 @@ readonly reportLocations = computed(() =>
         last.lines.push(r);
         last.units += r.units;
         if (r.amount !== null) last.amount = (last.amount ?? 0) + r.amount;
+        last.isReversed ||= r.isReversed;
+        last.correctionReason ??= r.correctionReason;
+        last.reversedAt ??= r.reversedAt;
+        last.reversalReference ??= r.reversalReference;
+        last.reversedByName ??= r.reversedByName;
         continue;
       }
 
@@ -473,11 +515,47 @@ readonly reportLocations = computed(() =>
         lines: [r],
         units: r.units,
         amount: r.amount,
+        isReversed: r.isReversed,
+        correctionReason: r.correctionReason,
+        reversedAt: r.reversedAt,
+        reversalReference: r.reversalReference,
+        reversedByName: r.reversedByName,
       });
     }
 
     return out;
   });
+
+  openCorrection(group: SaleGroup): void {
+    if (!group.ref || group.isReversed) return;
+    this.correctionTarget.set(group);
+    this.correctionReason.set('');
+    this.correctionError.set(null);
+    this.correctionOpen.set(true);
+  }
+
+  closeCorrection(): void {
+    if (this.svc.correcting()) return;
+    this.correctionOpen.set(false);
+    this.correctionTarget.set(null);
+    this.correctionReason.set('');
+    this.correctionError.set(null);
+  }
+
+  async submitCorrection(): Promise<void> {
+    const target = this.correctionTarget();
+    if (!target?.ref || this.svc.correcting()) return;
+    const reason = this.correctionReason().trim();
+    if (reason.length < 5) {
+      this.correctionError.set('Enter at least 5 characters so the audit trail explains the correction.');
+      return;
+    }
+    const { error } = await this.svc.reverseSale(target.ref, reason);
+    if (error) { this.correctionError.set(error); return; }
+    this.closeCorrection();
+    this.toast.success('Sale reversed and stock restored.');
+    await Promise.all([this.reload(this.svc.page()), this.svc.loadInsights(this.selectedObjectId(), this.rangeDays())]);
+  }
 
   shortRef(ref: string | null): string {
     return ref ? ref.slice(5, 13) : '';
@@ -791,6 +869,10 @@ readonly reportLocations = computed(() =>
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     if (this.saleOpen()) {
+      if (e.key === 'Escape' && this.correctionOpen()) {
+        this.closeCorrection();
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         this.closeSale();
@@ -950,5 +1032,6 @@ function startOfToday(): Date {
   d.setHours(0, 0, 0, 0);
   return d;
 }
+
 
 

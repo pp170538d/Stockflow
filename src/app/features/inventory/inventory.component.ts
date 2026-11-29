@@ -134,9 +134,9 @@ export class InventoryComponent implements OnInit {
   readonly isAdmin = computed(() => this.auth.isAdmin());
   readonly isManager = computed(() => this.auth.isManager());
 
-readonly canSelectLocation = computed(
-  () => this.auth.isAdmin() || this.auth.isManager()
-);
+  readonly canSelectLocation = computed(
+    () => this.auth.isAdmin() || this.auth.isManager()
+  );
 
   readonly objects = signal<BusinessObject[]>([]);
   readonly selectedObjectId = signal<string | null>(null);
@@ -234,27 +234,27 @@ readonly canSelectLocation = computed(
 
   onInventoryScanEnter(event: Event): void {
     event.preventDefault();
-    const raw=this.search().trim();
-    if(!raw)return;
-    const q=raw.toLowerCase();
-    const all=this.svc.items();
-    const exact=all.find(i=>(i.product?.barcode??'')===raw||(i.product?.sku??'').toLowerCase()===q);
-    if(exact){
-      this.search.set(exact.product?.barcode??exact.product?.sku??raw);
+    const raw = this.search().trim();
+    if (!raw) return;
+    const q = raw.toLowerCase();
+    const all = this.svc.items();
+    const exact = all.find(i => (i.product?.barcode ?? '') === raw || (i.product?.sku ?? '').toLowerCase() === q);
+    if (exact) {
+      this.search.set(exact.product?.barcode ?? exact.product?.sku ?? raw);
       this.scanError.set(null);
-      setTimeout(()=>document.querySelector(`[data-product-id="${exact.product_id}"]`)?.scrollIntoView({behavior:'smooth',block:'center'}));
+      setTimeout(() => document.querySelector(`[data-product-id="${exact.product_id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
     this.scanError.set(`No inventory product matches "${raw}".`);
   }
 
-  setHeaderSort(key:'name'|'onhand'):void {
-    const current=this.sort();
-    if(key==='name') this.sort.set(current==='nameAsc'?'nameDesc':'nameAsc');
-    else this.sort.set(current==='onhandDesc'?'onhandAsc':'onhandDesc');
+  setHeaderSort(key: 'name' | 'onhand'): void {
+    const current = this.sort();
+    if (key === 'name') this.sort.set(current === 'nameAsc' ? 'nameDesc' : 'nameAsc');
+    else this.sort.set(current === 'onhandDesc' ? 'onhandAsc' : 'onhandDesc');
   }
-  productSortMark():string{return this.sort()==='nameAsc'?'↑':this.sort()==='nameDesc'?'↓':'↕';}
-  onHandSortMark():string{return this.sort()==='onhandAsc'?'↑':this.sort()==='onhandDesc'?'↓':'↕';}
+  productSortMark(): string { return this.sort() === 'nameAsc' ? '↑' : this.sort() === 'nameDesc' ? '↓' : '↕'; }
+  onHandSortMark(): string { return this.sort() === 'onhandAsc' ? '↑' : this.sort() === 'onhandDesc' ? '↓' : '↕'; }
 
   // ---------- record-movement drawer ----------
   readonly drawerOpen = signal(false);
@@ -328,7 +328,7 @@ readonly canSelectLocation = computed(
   readonly movementSearch = signal('');
   readonly movementEventFilter = signal<MovementEvent | ''>('');
   readonly movementEvents: MovementEvent[] = [
-    'DELIVERY', 'SALE', 'STOCK_COUNT', 'ADJUSTMENT', 'TRANSFER', 'RETURN', 'WRITE_OFF',
+    'DELIVERY', 'SALE', 'SALE_REVERSAL', 'STOCK_COUNT', 'ADJUSTMENT', 'TRANSFER', 'RETURN', 'WRITE_OFF',
   ];
   private movementSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -352,93 +352,93 @@ readonly canSelectLocation = computed(
     });
   }
 
-async ngOnInit(): Promise<void> {
-  const params = this.route.snapshot.queryParamMap;
-  const requestedObjectId = params.get('object');
-  const requestedFilter = params.get('filter') as Filter | null;
-  const requestedFocusId = params.get('focus');
+  async ngOnInit(): Promise<void> {
+    const params = this.route.snapshot.queryParamMap;
+    const requestedObjectId = params.get('object');
+    const requestedFilter = params.get('filter') as Filter | null;
+    const requestedFocusId = params.get('focus');
 
-  if (this.isAdmin()) {
-    const { data, error } = await supabase
-      .from('objects')
-      .select('*')
-      .eq('active', true)
-      .order('name');
-
-    if (error) {
-      this.toast.error(error.message);
-    } else {
-      this.objects.set((data ?? []) as BusinessObject[]);
-    }
-  } else if (this.isManager()) {
-    const managerId = this.auth.profile()?.id;
-
-    if (managerId) {
-      const { data, error } = await supabase.rpc('get_manager_objects', {
-        p_manager_id: managerId,
-      });
+    if (this.isAdmin()) {
+      const { data, error } = await supabase
+        .from('objects')
+        .select('*')
+        .eq('active', true)
+        .order('name');
 
       if (error) {
         this.toast.error(error.message);
       } else {
-        const assignments =
-          (
-            data as {
-              items?: Array<{
-                object_id: string;
-                object_name: string;
-              }>;
-            } | null
-          )?.items ?? [];
+        this.objects.set((data ?? []) as BusinessObject[]);
+      }
+    } else if (this.isManager()) {
+      const managerId = this.auth.profile()?.id;
 
-        this.objects.set(
-          assignments.map((item) => ({
-            id: item.object_id,
-            name: item.object_name,
-            active: true,
-          })) as BusinessObject[]
-        );
+      if (managerId) {
+        const { data, error } = await supabase.rpc('get_manager_objects', {
+          p_manager_id: managerId,
+        });
+
+        if (error) {
+          this.toast.error(error.message);
+        } else {
+          const assignments =
+            (
+              data as {
+                items?: Array<{
+                  object_id: string;
+                  object_name: string;
+                }>;
+              } | null
+            )?.items ?? [];
+
+          this.objects.set(
+            assignments.map((item) => ({
+              id: item.object_id,
+              name: item.object_name,
+              active: true,
+            })) as BusinessObject[]
+          );
+        }
+      }
+    } else {
+      const own = this.auth.profile()?.object_id ?? null;
+
+      if (own) {
+        await this.selectObject(own, false, false);
       }
     }
-  } else {
-    const own = this.auth.profile()?.object_id ?? null;
 
-    if (own) {
-      await this.selectObject(own, false, false);
+    if (this.canSelectLocation()) {
+      const rememberedObjectId =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('stockflow.activeObjectId')
+          : null;
+
+      const chosen =
+        this.objects().find((o) => o.id === requestedObjectId)?.id ??
+        this.objects().find((o) => o.id === rememberedObjectId)?.id ??
+        this.objects()[0]?.id ??
+        null;
+
+      if (chosen) {
+        await this.selectObject(chosen, false, false);
+      }
+    }
+
+    // selectObject() resets the filter, so apply the URL filter afterwards.
+    if (
+      requestedFilter === 'reorder' ||
+      requestedFilter === 'soon' ||
+      requestedFilter === 'healthy' ||
+      requestedFilter === 'idle'
+    ) {
+      this.filter.set(requestedFilter);
+    }
+
+    if (requestedFocusId) {
+      this.focusProduct(requestedFocusId);
     }
   }
-
-  if (this.canSelectLocation()) {
-    const rememberedObjectId =
-      typeof localStorage !== 'undefined'
-        ? localStorage.getItem('stockflow.activeObjectId')
-        : null;
-
-    const chosen =
-      this.objects().find((o) => o.id === requestedObjectId)?.id ??
-      this.objects().find((o) => o.id === rememberedObjectId)?.id ??
-      this.objects()[0]?.id ??
-      null;
-
-    if (chosen) {
-      await this.selectObject(chosen, false, false);
-    }
-  }
-
-  // selectObject() resets the filter, so apply the URL filter afterwards.
-  if (
-    requestedFilter === 'reorder' ||
-    requestedFilter === 'soon' ||
-    requestedFilter === 'healthy' ||
-    requestedFilter === 'idle'
-  ) {
-    this.filter.set(requestedFilter);
-  }
-
-  if (requestedFocusId) {
-    this.focusProduct(requestedFocusId);
-  }
-}
 
   async selectObject(
     objectId: string,
@@ -449,8 +449,8 @@ async ngOnInit(): Promise<void> {
 
     this.selectedObjectId.set(objectId);
     if (this.canSelectLocation() && typeof localStorage !== 'undefined') {
-  localStorage.setItem('stockflow.activeObjectId', objectId);
-}
+      localStorage.setItem('stockflow.activeObjectId', objectId);
+    }
 
     if (resetFilter) {
       this.filter.set('all');
@@ -540,57 +540,63 @@ async ngOnInit(): Promise<void> {
   }
 
   readonly eventMeta: Record<
-  MovementEvent,
-  { label: string; chip: string; dot: string }
-> = {
-  DELIVERY: {
-    label: 'Delivery',
-    chip: 'bg-blue-50 text-blue-700',
-    dot: 'bg-blue-500',
-  },
+    MovementEvent,
+    { label: string; chip: string; dot: string }
+  > = {
+      DELIVERY: {
+        label: 'Delivery',
+        chip: 'bg-blue-50 text-blue-700',
+        dot: 'bg-blue-500',
+      },
 
-  SALE: {
-    label: 'Sale',
-    chip: 'bg-red-50 text-red-700',
-    dot: 'bg-red-500',
-  },
+      SALE: {
+        label: 'Sale',
+        chip: 'bg-red-50 text-red-700',
+        dot: 'bg-red-500',
+      },
 
-  STOCK_COUNT: {
-    label: 'Stock count',
-    chip: 'bg-amber-50 text-amber-700',
-    dot: 'bg-amber-500',
-  },
+      SALE_REVERSAL: {
+        label: 'Sale reversal',
+        chip: 'bg-amber-50 text-amber-700',
+        dot: 'bg-amber-500',
+      },
 
-  ADJUSTMENT: {
-    label: 'Adjustment',
-    chip: 'bg-violet-50 text-violet-700',
-    dot: 'bg-violet-500',
-  },
+      STOCK_COUNT: {
+        label: 'Stock count',
+        chip: 'bg-amber-50 text-amber-700',
+        dot: 'bg-amber-500',
+      },
 
-  TRANSFER: {
-    label: 'Transfer',
-    chip: 'bg-sky-50 text-sky-700',
-    dot: 'bg-sky-500',
-  },
+      ADJUSTMENT: {
+        label: 'Adjustment',
+        chip: 'bg-violet-50 text-violet-700',
+        dot: 'bg-violet-500',
+      },
 
-  RETURN: {
-    label: 'Return',
-    chip: 'bg-green-50 text-green-700',
-    dot: 'bg-green-500',
-  },
+      TRANSFER: {
+        label: 'Transfer',
+        chip: 'bg-sky-50 text-sky-700',
+        dot: 'bg-sky-500',
+      },
 
-  WRITE_OFF: {
-    label: 'Write-off',
-    chip: 'bg-rose-50 text-rose-700',
-    dot: 'bg-rose-500',
-  },
+      RETURN: {
+        label: 'Return',
+        chip: 'bg-green-50 text-green-700',
+        dot: 'bg-green-500',
+      },
 
-  SUPPLIER_RETURN: {
-    label: 'Supplier return',
-    chip: 'bg-orange-50 text-orange-700',
-    dot: 'bg-orange-500',
-  },
-};
+      WRITE_OFF: {
+        label: 'Write-off',
+        chip: 'bg-rose-50 text-rose-700',
+        dot: 'bg-rose-500',
+      },
+
+      SUPPLIER_RETURN: {
+        label: 'Supplier return',
+        chip: 'bg-orange-50 text-orange-700',
+        dot: 'bg-orange-500',
+      },
+    };
 
   /** Bar fill on a 30-day scale (markers at 7 and 14). */
   runwayPct(i: InventoryItem): number {
@@ -656,22 +662,31 @@ async ngOnInit(): Promise<void> {
   }
 
   eventLabel(ev: MovementEvent): string {
-  return {
-    SALE: 'Sale — sold, stock out',
-    ADJUSTMENT: 'Adjustment — signed correction',
-    RETURN: 'Return — back into stock',
-    WRITE_OFF: 'Write-off — damage / loss',
-    DELIVERY: 'Delivery — received into stock',
-    STOCK_COUNT: 'Stock count — physical count correction',
-    TRANSFER: 'Transfer — moved between locations',
-    SUPPLIER_RETURN: 'Supplier return — sent back to supplier',
-  }[ev];
-}
+    return {
+      SALE: 'Sale — sold, stock out',
+      SALE_REVERSAL: 'Sale reversal — erroneous sale cancelled, stock restored',
+      ADJUSTMENT: 'Adjustment — signed correction',
+      RETURN: 'Return — customer return, back into stock',
+      WRITE_OFF: 'Write-off — damage / loss',
+      DELIVERY: 'Delivery — received into stock',
+      STOCK_COUNT: 'Stock count — physical count correction',
+      TRANSFER: 'Transfer — moved between locations',
+      SUPPLIER_RETURN: 'Supplier return — sent back to supplier',
+    }[ev];
+  }
 
   private signedQty(event: MovementEvent, qty: number): number {
-    if (event === 'RETURN') return Math.abs(qty);
-    if (event === 'SALE' || event === 'WRITE_OFF') return -Math.abs(qty);
-    return qty;
+    const magnitude = Math.abs(qty);
+
+    if (
+      event === 'SALE' ||
+      event === 'WRITE_OFF' ||
+      event === 'SUPPLIER_RETURN'
+    ) {
+      return -magnitude;
+    }
+
+    return magnitude;
   }
 
   // ---------- record movement ----------

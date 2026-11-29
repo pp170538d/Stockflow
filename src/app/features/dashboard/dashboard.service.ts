@@ -6,7 +6,9 @@ import { supabase } from '../../core/supabase/supabase.client';
 
 export type Urgency = 'out' | 'critical' | 'warning' | 'healthy' | 'idle';
 export type MovementEvent =
-  'DELIVERY' | 'SALE' | 'STOCK_COUNT' | 'ADJUSTMENT' | 'TRANSFER' | 'RETURN' | 'WRITE_OFF' | 'SUPPLIER_RETURN';
+  'DELIVERY' | 'SALE' | 'SALE_REVERSAL' | 'STOCK_COUNT' |
+  'ADJUSTMENT' | 'TRANSFER' | 'RETURN' | 'WRITE_OFF' |
+  'SUPPLIER_RETURN';
 
 export interface DashTotals {
   on_hand: number; products: number; stores: number;

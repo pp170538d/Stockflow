@@ -1,3 +1,4 @@
+
 import { Injectable, signal } from '@angular/core';
 import { supabase } from '../../core/supabase/supabase.client';
 import { Urgency, runway as forecast } from '../../core/stock/runway';
@@ -8,11 +9,13 @@ export { TARGET_DAYS } from '../../core/stock/runway';
 export type MovementEvent =
   | 'DELIVERY'
   | 'SALE'
+  | 'SALE_REVERSAL'
   | 'STOCK_COUNT'
   | 'ADJUSTMENT'
   | 'TRANSFER'
   | 'RETURN'
-  | 'WRITE_OFF';
+  | 'WRITE_OFF'
+  | 'SUPPLIER_RETURN';
 
 /** One column of the stock-flow chart (a day, or a week for 90d). */
 export interface FlowBucket {
@@ -101,11 +104,13 @@ const EMPTY_KPIS: ReportKpis = {
 
 const MIX_ORDER: MovementEvent[] = [
   'SALE',
+  'SALE_REVERSAL',
   'DELIVERY',
   'STOCK_COUNT',
   'ADJUSTMENT',
   'RETURN',
   'WRITE_OFF',
+  'SUPPLIER_RETURN',
   'TRANSFER',
 ];
 
@@ -165,6 +170,7 @@ export class ReportsService {
       ordRes,
       openRes,
       assignedRes,
+      correctionRes,
     ] = await Promise.all([
       scope(
         supabase
@@ -187,6 +193,7 @@ export class ReportsService {
             product_id,
             event,
             quantity,
+            reference,
             created_at,
             product:products (
               name,
@@ -256,6 +263,12 @@ export class ReportsService {
                 active
               )
             `),
+
+      supabase
+        .from('operation_corrections')
+        .select('operation_ref')
+        .eq('operation_type', 'SALE')
+        .eq('status', 'COMPLETED'),
     ]);
 
     if (
@@ -263,7 +276,8 @@ export class ReportsService {
       movRes.error ||
       ordRes.error ||
       openRes.error ||
-      assignedRes.error
+      assignedRes.error ||
+      correctionRes.error
     ) {
       this.error.set(
         invRes.error?.message ||
@@ -271,6 +285,7 @@ export class ReportsService {
         ordRes.error?.message ||
         openRes.error?.message ||
         assignedRes.error?.message ||
+        correctionRes.error?.message ||
         'Failed to load reports.'
       );
 
@@ -287,6 +302,16 @@ export class ReportsService {
 
     const assigned =
       (assignedRes.data ?? []) as any[];
+
+    const reversedSaleRefs = new Set(
+      ((correctionRes.data ?? []) as { operation_ref: string }[])
+        .map((row) => row.operation_ref)
+    );
+
+    const isActiveSale = (movement: any): boolean =>
+      movement.event === 'SALE' &&
+      !!movement.reference &&
+      !reversedSaleRefs.has(movement.reference);
 
     const startMs = start.getTime();
 
@@ -380,7 +405,7 @@ export class ReportsService {
       b.net += q;
       b.events += 1;
 
-      if (m.event === 'SALE') {
+      if (isActiveSale(m)) {
         const saleQty = Math.abs(q);
 
         b.sold += saleQty;
@@ -558,7 +583,7 @@ export class ReportsService {
       new Map<string, number>();
 
     for (const m of cur) {
-      if (m.event !== 'SALE') {
+      if (!isActiveSale(m)) {
         continue;
       }
 
@@ -822,10 +847,7 @@ export class ReportsService {
     // =============================================================
 
     const soldPrev = prev
-      .filter(
-        (m) =>
-          m.event === 'SALE'
-      )
+      .filter(isActiveSale)
       .reduce(
         (sum, movement) =>
           sum +
@@ -885,3 +907,4 @@ export class ReportsService {
     this.loading.set(false);
   }
 }
+

@@ -4,11 +4,12 @@ import { supabase } from '../supabase/supabase.client';
 // Types
 // ---------------------------------------------------------------------
 export type MovementEvent =
-  | 'DELIVERY' | 'SALE' | 'STOCK_COUNT' | 'ADJUSTMENT' | 'TRANSFER' | 'RETURN' | 'WRITE_OFF';
+  | 'DELIVERY' | 'SALE' | 'SALE_REVERSAL' | 'STOCK_COUNT' | 'ADJUSTMENT' | 'TRANSFER' | 'RETURN' | 'WRITE_OFF';
 
 export const EVENT_LABELS: Record<MovementEvent, string> = {
   DELIVERY: 'Delivery',
   SALE: 'Sale',
+  SALE_REVERSAL: 'Sale reversal',
   STOCK_COUNT: 'Stock count',
   ADJUSTMENT: 'Adjustment',
   TRANSFER: 'Transfer',

@@ -11,6 +11,7 @@ export { CRITICAL_DAYS, WARNING_DAYS } from '../../core/stock/runway';
 export type MovementEvent =
   | 'DELIVERY'
   | 'SALE'
+  | 'SALE_REVERSAL'
   | 'STOCK_COUNT'
   | 'ADJUSTMENT'
   | 'TRANSFER'

@@ -1,4 +1,5 @@
 
+
 <!-- ======================= HEADER ======================= -->
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
   <div>
@@ -63,16 +64,6 @@
   </div>
 
   <div class="flex gap-2">
-    <div class="relative flex-1 sm:w-64 sm:flex-none">
-      <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-        <circle cx="11" cy="11" r="7" />
-        <path d="m21 21-4.3-4.3" />
-      </svg>
-      <input type="text" [value]="search()" (input)="onSearch($any($event.target).value)"
-        placeholder="Product, SKU or note"
-        class="h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
-    </div>
     @if (canSelectLocation()) {
     <div class="w-full sm:w-56">
       <app-location-picker [locations]="reportLocations()" [selectedId]="selectedObjectId()" tone="neutral"
@@ -235,8 +226,42 @@
 
 <!-- ======================= SALES LIST ======================= -->
 <div class="mb-3 mt-6 flex items-baseline justify-between">
-  <h2 class="text-sm font-semibold text-slate-900">Recent sales</h2>
-  <span class="text-xs text-slate-400">{{ svc.total() }} sale lines</span>
+  <div>
+    <h2 class="text-sm font-semibold text-slate-900">Recent sales</h2>
+    <p class="mt-0.5 text-xs text-slate-400">Search, review and correct recorded sales.</p>
+  </div>
+  <span class="text-xs text-slate-400">{{ svc.total() }} records</span>
+</div>
+
+<div class="mb-3 rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200">
+  <div class="flex flex-col gap-2 xl:flex-row xl:items-center">
+    <label class="relative min-w-0 flex-1">
+      <span class="sr-only">Search sales</span>
+      <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" [value]="search()" (input)="onSearch($any($event.target).value)"
+        placeholder="Search product, SKU, store or note…"
+        class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100" />
+    </label>
+
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex">
+      <select [value]="saleStatus()" (change)="setSaleStatus($any($event.target).value)"
+        class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100">
+        <option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="REVERSED">Reversed</option>
+      </select>
+      <select [value]="rangeDays() ?? ''" (change)="onRangeChange($any($event.target).value === '' ? null : +$any($event.target).value)"
+        class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100">
+        <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="">All time</option>
+      </select>
+      <select [value]="saleSort()" (change)="setSaleSort($any($event.target).value)"
+        class="col-span-2 h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100 sm:col-span-1">
+        <option value="NEWEST">Newest first</option><option value="OLDEST">Oldest first</option>
+      </select>
+    </div>
+
+    @if (search() || saleStatus() !== 'ALL' || rangeDays() !== 30 || saleSort() !== 'NEWEST') {
+    <button type="button" (click)="clearSalesFilters()" class="h-10 shrink-0 rounded-xl px-3 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">Clear</button>
+    }
+  </div>
 </div>
 
 @if (groups().length === 0) {
@@ -249,13 +274,17 @@
 </div>
 } @else {
 <div class="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200" [class.opacity-60]="svc.loading()">
+  <div class="hidden border-b border-slate-200 bg-slate-50/80 px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 lg:grid lg:grid-cols-[10rem_minmax(18rem,1fr)_8rem_10rem_auto] lg:gap-x-6">
+    <span>Date</span><span>Products / sale</span><span>Store</span><span class="text-right">Value</span><span class="text-right">Action</span>
+  </div>
   <ul class="divide-y divide-slate-100">
     @for (g of groups(); track g.key; let i = $index) {
-    <li class="row-in flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6"
+    <li class="row-in grid grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-slate-50/80 lg:grid-cols-[10rem_minmax(18rem,1fr)_8rem_10rem_auto] lg:items-center lg:gap-x-6"
+      [class.bg-amber-50]="g.isReversed"
       [class.row-flash]="g.ref && flashRef() === g.ref" [style.animation-delay.ms]="delay(i)">
 
       <!-- when -->
-      <div class="flex shrink-0 items-center gap-3 sm:w-40">
+      <div class="flex min-w-0 items-center gap-3">
         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
           [class]="g.lines.length > 1 ? 'bg-brand-50 text-brand-600' : 'bg-slate-100 text-slate-500'">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -270,37 +299,62 @@
       </div>
 
       <!-- products -->
-      <div class="min-w-0 flex-1">
-        @if (g.lines.length === 1) {
-        <div class="truncate font-medium text-slate-900">{{ g.lines[0].name }}</div>
-        <div class="font-mono text-xs text-slate-400">{{ g.lines[0].sku }}</div>
-        } @else {
-        <div class="flex flex-wrap gap-1.5">
+      <div class="min-w-0">
+        <div class="flex min-w-0 flex-wrap gap-1.5">
           @for (l of g.lines; track l.id) {
-          <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-            <span class="font-semibold tabular-nums">{{ l.units }}×</span> {{ l.name }}
+          <span class="inline-flex max-w-full items-center gap-1 rounded-lg bg-slate-100/90 px-2.5 py-1 text-xs font-medium text-slate-800 ring-1 ring-inset ring-slate-200">
+            <span class="shrink-0 font-semibold tabular-nums">{{ l.units }}×</span>
+            <span class="truncate">{{ l.name }}</span>
           </span>
           }
         </div>
-        <div class="mt-1 text-[11px] text-slate-400">{{ g.lines.length }} products · <span class="font-mono">#{{
-            shortRef(g.ref) }}</span></div>
-        }
-        @if (g.note) {
-        <div class="mt-1 truncate text-xs italic text-slate-500">"{{ g.note }}"</div>
-        }
+        <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+          <span>{{ g.lines.length }} {{ g.lines.length === 1 ? 'product' : 'products' }}</span>
+          @if (g.lines.length === 1) { <span>·</span><span class="font-mono">{{ g.lines[0].sku }}</span> }
+          @if (g.ref) {
+          <span class="rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-brand-700 ring-1 ring-inset ring-brand-100">Sale #{{ shortRef(g.ref) }}</span>
+          }
+        </div>
+        @if (g.note) { <div class="mt-1 truncate text-xs italic text-slate-500">"{{ g.note }}"</div> }
       </div>
 
       <!-- store -->
-      <div class="text-xs text-slate-500 sm:w-32 sm:truncate">{{ g.objectName }}</div>
+      <div class="truncate text-xs text-slate-500">{{ g.objectName }}</div>
 
-      <!-- amount -->
-      <div class="flex items-baseline gap-2 sm:w-32 sm:flex-col sm:items-end sm:gap-0">
+      <!-- value -->
+      <div class="flex items-baseline justify-between gap-2 lg:flex-col lg:items-end lg:justify-center lg:gap-0 lg:text-right">
         @if (g.amount !== null) {
-        <span class="text-base font-semibold tabular-nums text-slate-900">{{ g.amount | number: '1.2-2' }}
-          <span class="text-[11px] font-medium text-slate-400">{{ svc.currency() }}</span></span>
+        <span class="text-base font-semibold tabular-nums" [class.text-slate-400]="g.isReversed"
+          [class.line-through]="g.isReversed" [class.text-slate-900]="!g.isReversed">
+          {{ g.amount | number: '1.2-2' }}
+          <span class="text-[11px] font-medium text-slate-400">{{ svc.currency() }}</span>
+        </span>
         }
         <span class="text-[11px] text-slate-400">{{ g.units }} {{ g.units === 1 ? 'unit' : 'units' }}</span>
       </div>
+
+      <!-- action -->
+      <div class="flex items-center lg:justify-end">
+        @if (g.isReversed) {
+        <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">Reversed</span>
+        } @else if (g.ref) {
+        <button type="button" (click)="openCorrection(g)"
+          class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-amber-50 hover:text-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-300"
+          aria-label="Correct this sale">Correct</button>
+        }
+      </div>
+
+      @if (g.isReversed) {
+      <div class="flex min-w-0 items-start gap-2 text-xs lg:col-start-2 lg:col-end-6">
+        <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200" aria-hidden="true">↶</span>
+        <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-5">
+          <span class="font-semibold text-slate-700">Stock restored</span>
+          @if (g.reversedAt) { <span class="text-slate-400">{{ ago(g.reversedAt) }}</span> }
+          @if (g.reversedByName) { <span class="text-slate-400">by {{ g.reversedByName }}</span> }
+          @if (g.correctionReason) { <span class="hidden text-slate-300 sm:inline">·</span><span class="min-w-0 text-slate-600"><span class="text-slate-400">Reason:</span> {{ g.correctionReason }}</span> }
+        </div>
+      </div>
+      }
     </li>
     }
   </ul>
@@ -318,6 +372,61 @@
   }
 </div>
 }
+}
+
+
+<!-- ======================= CORRECT SALE ======================= -->
+@if (correctionTarget(); as target) {
+<div class="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true"
+  aria-labelledby="correct-sale-title">
+  <button type="button" class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" (click)="closeCorrection()"
+    aria-label="Close correction dialog"></button>
+
+  <div class="relative w-full rounded-t-2xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6">
+    <div class="flex items-start gap-3">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </span>
+      <div class="min-w-0 flex-1">
+        <h2 id="correct-sale-title" class="text-base font-semibold text-slate-900">Reverse entire sale</h2>
+        <p class="mt-1 text-sm text-slate-500">
+          All {{ target.units }} {{ target.units === 1 ? 'unit' : 'units' }} will be restored to {{ target.objectName }}.
+          The original sale remains in the audit history.
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200">
+      <div class="flex justify-between gap-4"><span class="text-slate-500">Sale</span><span class="font-mono text-slate-700">#{{ shortRef(target.ref) }}</span></div>
+      <div class="mt-1 flex justify-between gap-4"><span class="text-slate-500">Products</span><span class="font-medium text-slate-700">{{ target.lines.length }}</span></div>
+      @if (target.amount !== null) {
+      <div class="mt-1 flex justify-between gap-4"><span class="text-slate-500">Amount</span><span class="font-medium text-slate-700">{{ target.amount | number: '1.2-2' }} {{ svc.currency() }}</span></div>
+      }
+    </div>
+
+    <label for="correction-reason" class="mt-5 block text-sm font-medium text-slate-700">Correction reason</label>
+    <textarea id="correction-reason" rows="3" maxlength="500" autofocus
+      [value]="correctionReason()" (input)="correctionReason.set($any($event.target).value); correctionError.set(null)"
+      placeholder="Example: Wrong product or quantity was recorded"
+      class="mt-2 w-full resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-100"></textarea>
+    <div class="mt-1 flex justify-between text-[11px] text-slate-400"><span>Required for the audit trail · minimum 5 characters</span><span>{{ correctionReason().length }}/500</span></div>
+
+    @if (correctionError()) {
+    <div class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">{{ correctionError() }}</div>
+    }
+
+    <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button type="button" (click)="closeCorrection()" [disabled]="svc.correcting()"
+        class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">Keep sale</button>
+      <button type="button" (click)="submitCorrection()"
+        [disabled]="svc.correcting() || correctionReason().trim().length < 5"
+        class="rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50">
+        {{ svc.correcting() ? 'Reversing…' : 'Reverse sale and restore stock' }}
+      </button>
+    </div>
+  </div>
+</div>
 }
 
 <!-- ======================= CHECKOUT ======================= -->
@@ -760,5 +869,6 @@
     }
   </div>
 </div>
+
 
 

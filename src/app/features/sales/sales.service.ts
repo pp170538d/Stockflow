@@ -1,3 +1,4 @@
+
 import { Injectable, computed, signal } from '@angular/core';
 import { supabase } from '../../core/supabase/supabase.client';
 import { IdempotencyKey } from '../../core/idempotency';
@@ -16,6 +17,11 @@ export interface SaleRow {
   reference: string | null;
   /** What the customer paid for this line, incl. VAT (null = no price recorded). */
   amount: number | null;
+  isReversed: boolean;
+  correctionReason: string | null;
+  reversedAt: string | null;
+  reversalReference: string | null;
+  reversedByName: string | null;
 }
 
 /** Lightweight sale line used for the chart, top products and KPIs. */
@@ -57,6 +63,8 @@ export interface SalesQuery {
   objectId: string;
   rangeDays: number | null;
   search: string;
+  status: 'ALL' | 'ACTIVE' | 'REVERSED';
+  sort: 'NEWEST' | 'OLDEST';
 }
 
 export interface SalesSummary {
@@ -80,6 +88,12 @@ interface SalesFeedRecord {
   gross: number | null;
   revenue: number | null;
   margin: number | null;
+  reference: string | null;
+  is_reversed: boolean | null;
+  correction_reason: string | null;
+  reversed_at: string | null;
+  reversal_reference: string | null;
+  reversed_by_name: string | null;
 }
 
 interface SalesSummaryRecord {
@@ -111,6 +125,7 @@ export class SalesService {
   readonly sellable = signal<SellableProduct[]>([]);
   readonly sellableLoading = signal(false);
   readonly saving = signal(false);
+  readonly correcting = signal(false);
 
   /** Company currency (company profile), e.g. RSD. */
   readonly currency = signal('RSD');
@@ -129,6 +144,8 @@ export class SalesService {
     const objectId = params.objectId ?? '';
     const rangeDays = params.rangeDays === undefined ? 30 : params.rangeDays;
     const search = (params.search ?? '').trim();
+    const status = params.status ?? 'ALL';
+    const sort = params.sort ?? 'NEWEST';
 
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
@@ -139,22 +156,32 @@ export class SalesService {
     void this.ensureCurrency();
 
     let query = supabase
-  .from('sales_feed')
-  .select('*', { count: 'exact' })
-  .order('occurred_at', { ascending: false })
-  .order('created_at', { ascending: false })
-  .range(from, to);
+      .from('sales_feed')
+      .select('*', { count: 'exact' });
+
+    if (sort === 'OLDEST') query = query.order('occurred_at', { ascending: true });
+    else query = query.order('occurred_at', { ascending: false });
+
+    query = query.order('created_at', { ascending: sort === 'OLDEST' }).range(from, to);
 
     if (objectId) query = query.eq('object_id', objectId);
+    if (status === 'ACTIVE') query = query.eq('is_reversed', false);
+    if (status === 'REVERSED') query = query.eq('is_reversed', true);
     if (since !== null) query = query.gte('occurred_at', since);
     if (search) {
-      const safe = search.replace(/,/g, ' ');
+      const safe = search
+        .replace(/^sale\s*/i, '')
+        .replace(/^#/, '')
+        .replace(/,/g, ' ')
+        .trim();
+
       query = query.or(
         [
           `product_name.ilike.%${safe}%`,
           `sku.ilike.%${safe}%`,
           `object_name.ilike.%${safe}%`,
           `note.ilike.%${safe}%`,
+          `reference.ilike.%${safe}%`,
         ].join(',')
       );
     }
@@ -182,18 +209,6 @@ export class SalesService {
 
     const records = (data ?? []) as SalesFeedRecord[];
 
-    // References live on stock_movements — fetch them for this page only.
-    const refs = new Map<string, string | null>();
-    if (records.length) {
-      const { data: refData } = await supabase
-        .from('stock_movements')
-        .select('id, reference')
-        .in('id', records.map((r) => r.id));
-      for (const r of (refData ?? []) as { id: string; reference: string | null }[]) {
-        refs.set(r.id, r.reference);
-      }
-    }
-
     this.rows.set(
       records.map((r) => ({
         id: r.id,
@@ -205,7 +220,12 @@ export class SalesService {
         units: r.units ?? 0,
         note: r.note,
         createdAt: r.occurred_at ?? r.created_at,
-        reference: refs.get(r.id) ?? null,
+        reference: r.reference,
+        isReversed: r.is_reversed === true,
+        correctionReason: r.correction_reason,
+        reversedAt: r.reversed_at,
+        reversalReference: r.reversal_reference,
+        reversedByName: r.reversed_by_name,
         amount: r.gross !== null && r.gross !== undefined
           ? Number(r.gross)
           : r.unit_price !== null ? (r.units ?? 0) * Number(r.unit_price) : null,
@@ -235,15 +255,15 @@ export class SalesService {
     const since = sinceIso(rangeDays);
 
     let q = supabase
-  .from('stock_movements')
-  .select('id, product_id, quantity, note, reference, occurred_at, product:products ( name, sku )')
-  .eq('event', 'SALE')
-  .order('occurred_at', { ascending: false })
-  .order('created_at', { ascending: false })
-  .limit(5000);
+      .from('sales_feed')
+      .select('id, product_id, product_name, sku, units, note, reference, occurred_at')
+      .eq('is_reversed', false)
+      .order('occurred_at', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(5000);
 
     if (objectId) q = q.eq('object_id', objectId);
-if (since !== null) q = q.gte('occurred_at', since);
+    if (since !== null) q = q.gte('occurred_at', since);
 
     const { data, error } = await q;
     if (error) {
@@ -256,9 +276,9 @@ if (since !== null) q = q.gte('occurred_at', since);
       ((data ?? []) as any[]).map((m) => ({
         id: m.id,
         productId: m.product_id,
-        name: m.product?.name ?? 'Product',
-        sku: m.product?.sku ?? '—',
-        units: Math.abs(Number(m.quantity) || 0),
+        name: m.product_name ?? 'Product',
+        sku: m.sku ?? '—',
+        units: Number(m.units) || 0,
         note: m.note,
         reference: m.reference,
         createdAt: m.occurred_at,
@@ -355,9 +375,30 @@ if (since !== null) q = q.gte('occurred_at', since);
     return { reference: (data as { reference: string } | null)?.reference ?? null, error: null };
   }
 
+  async reverseSale(reference: string, reason: string): Promise<{ error: string | null }> {
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 5) return { error: 'Enter a correction reason of at least 5 characters.' };
+
+    this.correcting.set(true);
+    const { error } = await supabase.rpc('reverse_sale', {
+      p_sale_reference: reference,
+      p_reason: cleanReason,
+      p_idempotency_key: crypto.randomUUID(),
+    });
+    this.correcting.set(false);
+
+    if (error) return { error: this.friendly(error.message) };
+    return { error: null };
+  }
+
   private friendly(msg: string): string {
+    if (msg.includes('SALE_ALREADY_REVERSED')) return 'This sale has already been reversed.';
+    if (msg.includes('SALE_CORRECTION_APPROVAL_REQUIRED')) return 'Only your own sales from the last 15 minutes can be corrected. Ask a manager or admin.';
+    if (msg.includes('IMPORTED_SALE_CORRECTION_NOT_SUPPORTED')) return 'Imported sales must be corrected through the import workflow.';
+    if (msg.includes('CORRECTION_REASON_INVALID')) return 'Enter a correction reason between 5 and 500 characters.';
+    if (msg.includes('SALE_NOT_FOUND')) return 'The sale could not be found or is no longer available.';
     if (msg.includes('register import')) return msg;
-if (msg.includes('cannot be in the future')) return msg;
+    if (msg.includes('cannot be in the future')) return msg;
     if (msg.includes('DEMO_READONLY')) return 'This action is disabled in the demo account.';
     if (msg.includes('Insufficient stock')) return msg;
     if (msg.includes('violates row-level security')) return "You don't have permission to sell from this store.";
@@ -378,3 +419,4 @@ function sinceIso(rangeDays: number | null): string | null {
   d.setDate(d.getDate() - (rangeDays - 1));
   return d.toISOString();
 }
+

@@ -289,8 +289,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ---------- running out ----------
   /** Bar fill: 14+ days = full. */
   scrollTo(id: string): void {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   runwayPct(days: number | null, onHand: number): number {
     if (onHand <= 0) return 0;
@@ -347,6 +347,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly eventMeta: Record<MovementEvent, { label: string; cls: string }> = {
     DELIVERY: { label: 'Delivery', cls: 'bg-green-50 text-green-700' },
     SALE: { label: 'Sale', cls: 'bg-red-50 text-red-700' },
+    SALE_REVERSAL: {
+      label: 'Sale reversal',
+      cls: 'bg-amber-50 text-amber-700',
+    },
     STOCK_COUNT: { label: 'Stock count', cls: 'bg-amber-50 text-amber-700' },
     ADJUSTMENT: { label: 'Adjustment', cls: 'bg-violet-50 text-violet-700' },
     TRANSFER: { label: 'Transfer', cls: 'bg-sky-50 text-sky-700' },
