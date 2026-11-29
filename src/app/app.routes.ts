@@ -95,6 +95,16 @@ export const routes: Routes = [
                     import('./features/orders/order-create.component').then((m) => m.OrderCreateComponent),
             },
             {
+                path: 'request',
+                loadComponent: () =>
+                    import('./features/requests/request.component').then((m) => m.RequestComponent),
+            },
+            {
+                path: 'request/:id',
+                loadComponent: () =>
+                    import('./features/requests/request-page.component').then((m) => m.RequestPageComponent),
+            },
+            {
                 path: 'inventory',
                 loadComponent: () =>
                     import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
@@ -136,6 +146,7 @@ export const routes: Routes = [
             },
             {
                 path: 'settings',
+                canActivate: [adminGuard],
                 loadComponent: () =>
                     import('./features/settings/settings.component').then((m) => m.SettingsComponent),
             },

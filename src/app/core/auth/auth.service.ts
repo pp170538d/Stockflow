@@ -17,6 +17,10 @@ export class AuthService {
 
   readonly isLoggedIn = computed(() => this._session() !== null);
   readonly isAdmin = computed(() => this._profile()?.role === 'ADMIN');
+  readonly isManager = computed(() => this._profile()?.role === 'MANAGER');
+  readonly canManageWork = computed(() =>
+    this._profile()?.role === 'ADMIN' || this._profile()?.role === 'MANAGER'
+  );
   readonly isDemo = computed(
     () => this._profile()?.email === 'demo@stockflow.com'
   );

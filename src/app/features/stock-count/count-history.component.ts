@@ -1,3 +1,4 @@
+
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,13 +33,16 @@ export class CountHistoryComponent implements OnInit {
   readonly detailCount = signal<StockCountSummary | null>(null);
 
   readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly canSelectLocation = computed(() => this.auth.isAdmin() || this.auth.isManager());
 
   async ngOnInit(): Promise<void> {
     const paramObject = this.route.snapshot.queryParamMap.get('object');
-    if (this.isAdmin()) {
+    if (this.canSelectLocation()) {
       const { data } = await supabase.from('objects').select('*').eq('active', true).order('name');
-      this.objects.set((data ?? []) as BusinessObject[]);
-      const chosen = paramObject ?? this.objects()[0]?.id ?? null;
+      const objects = (data ?? []) as BusinessObject[];
+      this.objects.set(objects);
+      const remembered = typeof localStorage !== 'undefined' ? localStorage.getItem('stockflow.activeObjectId') : null;
+      const chosen = objects.find((o) => o.id === paramObject)?.id ?? objects.find((o) => o.id === remembered)?.id ?? objects[0]?.id ?? null;
       if (chosen) await this.selectObject(chosen);
     } else {
       const own = this.auth.profile()?.object_id ?? null;
@@ -48,6 +52,7 @@ export class CountHistoryComponent implements OnInit {
 
   async selectObject(objectId: string): Promise<void> {
     this.objectId.set(objectId);
+    if (this.canSelectLocation() && typeof localStorage !== 'undefined') localStorage.setItem('stockflow.activeObjectId', objectId);
     this.loading.set(true);
     await this.svc.loadSummaries(objectId);
     this.loading.set(false);

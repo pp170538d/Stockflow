@@ -1,3 +1,4 @@
+
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
   <div>
     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Orders</h1>
@@ -10,7 +11,7 @@
     </p>
   </div>
 
-  <a routerLink="/orders/new"
+  <a routerLink="/orders/new" [queryParams]="newRequestQueryParams()"
     class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <path d="M12 5v14M5 12h14" />
@@ -110,7 +111,7 @@
         placeholder="ORD, GRN or CLM"
         class="h-11 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10" />
     </div>
-    @if (auth.isAdmin()) {
+    @if (canSelectLocation()) {
     <div class="w-full sm:w-56">
       <app-location-picker [locations]="filterLocations()" [selectedId]="selectedObjectId()" tone="neutral"
         (selected)="onObjectChange($event)" />
@@ -145,7 +146,7 @@
   <app-empty-state title="Nothing to resolve" subtitle="All delivery differences have been resolved." />
   } @else {
   <app-empty-state title="No orders here" subtitle="Try another filter, or create a new request.">
-    <a routerLink="/orders/new"
+    <a routerLink="/orders/new" [queryParams]="newRequestQueryParams()"
       class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700">
       + {{ auth.isAdmin() ? 'New order' : 'New request' }}
     </a>
@@ -489,3 +490,5 @@
   (changed)="onResolved()" />
 
 @if(cancellingOrder();as order){<app-order-cancel-dialog [order]="order" [saving]="cancelSaving()" [error]="cancelError()" (close)="closeCancel()" (confirmCancel)="confirmCancel($event)" />}
+
+

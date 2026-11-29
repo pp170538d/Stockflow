@@ -1,3 +1,4 @@
+
 import {
   Component,
   OnInit,
@@ -147,14 +148,19 @@ export class OrdersComponent implements OnInit {
   readonly objects = signal<BusinessObject[]>([]);
 
   readonly selectedObjectId = signal<string>('');
+  readonly isManager = computed(() => this.auth.isManager());
+  readonly canSelectLocation = computed(() => this.auth.isAdmin() || this.auth.isManager());
 
-  readonly filterLocations = computed(() => [
-    {
-      id: '',
-      name: 'All locations',
-    },
+  readonly filterLocations = computed(() => {
+  const allLabel = this.auth.isAdmin()
+    ? 'All locations'
+    : 'All assigned locations';
+
+  return [
+    { id: '', name: allLabel },
     ...this.objects(),
-  ]);
+  ];
+});
 
   readonly statusFilter = signal<OrderStatus | ''>('');
   readonly exceptionsOnly = signal(false);
@@ -296,8 +302,20 @@ export class OrdersComponent implements OnInit {
   }
   // Init
   async ngOnInit(): Promise<void> {
-    if (this.auth.isAdmin()) {
+    if (this.canSelectLocation()) {
       await this.loadObjects();
+
+      const remembered =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('stockflow.activeObjectId')
+          : null;
+
+      const selected =
+        this.objects().find((o) => o.id === remembered)?.id ??
+        this.objects()[0]?.id ??
+        '';
+
+      this.selectedObjectId.set(selected);
     }
 
     const queryParams =
@@ -582,12 +600,32 @@ export class OrdersComponent implements OnInit {
     this.reload(1);
   }
 
-  onObjectChange(
-    objectId: string
-  ): void {
-    this.selectedObjectId.set(objectId);
-    this.reload(1);
+  onObjectChange(objectId: string): void {
+  this.selectedObjectId.set(objectId);
+
+  if (objectId && typeof localStorage !== 'undefined') {
+    localStorage.setItem('stockflow.activeObjectId', objectId);
   }
+
+  void this.reload(1);
+}
+
+  newRequestQueryParams(): { object?: string } {
+  const selected = this.selectedObjectId();
+
+  if (selected) {
+    return { object: selected };
+  }
+
+  const remembered =
+    typeof localStorage !== 'undefined'
+      ? localStorage.getItem('stockflow.activeObjectId')
+      : null;
+
+  return remembered
+    ? { object: remembered }
+    : {};
+}
 
   onSearch(value: string): void {
     this.search.set(value);
@@ -1321,3 +1359,5 @@ export class OrdersComponent implements OnInit {
     );
   }
 }
+
+

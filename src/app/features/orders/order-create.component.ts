@@ -1,4 +1,5 @@
 
+
 import {
   Component,
   HostListener,
@@ -140,6 +141,7 @@ export class OrderCreateComponent implements OnInit {
   readonly placed = signal<Placed | null>(null);
 
   readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly canSelectLocation = computed(() => this.auth.isAdmin() || this.auth.isManager());
 
   readonly objectName = computed(() =>
     this.objects().find((object) => object.id === this.selectedObjectId())?.name ?? 'Your location'
@@ -206,14 +208,34 @@ export class OrderCreateComponent implements OnInit {
     const fromProduct = queryParams.get('product');
     const fromQty = Number(queryParams.get('qty')) || 0;
 
-    if (this.isAdmin()) {
-      const { data } = await supabase.from('objects').select('*').eq('active', true).order('name');
-      this.objects.set((data ?? []) as BusinessObject[]);
+    if (this.canSelectLocation()) {
+      // RLS returns all active locations for ADMIN and assigned locations for MANAGER.
+      const { data, error } = await supabase
+        .from('objects')
+        .select('*')
+        .eq('active', true)
+        .order('name');
+
+      if (error) return;
+
+      const objects = (data ?? []) as BusinessObject[];
+      this.objects.set(objects);
+
+      const remembered =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('stockflow.activeObjectId')
+          : null;
+
       const chosen =
-        this.objects().find((object) => object.id === fromObject)?.id ??
-        this.objects()[0]?.id ??
+        objects.find((object) => object.id === fromObject)?.id ??
+        objects.find((object) => object.id === remembered)?.id ??
+        objects[0]?.id ??
         null;
+
       this.selectedObjectId.set(chosen);
+      if (chosen && typeof localStorage !== 'undefined') {
+        localStorage.setItem('stockflow.activeObjectId', chosen);
+      }
     } else {
       const ownObjectId = this.auth.profile()?.object_id ?? null;
       this.selectedObjectId.set(ownObjectId);
@@ -239,6 +261,9 @@ export class OrderCreateComponent implements OnInit {
   async onObjectChange(objectId: string): Promise<void> {
     if (!objectId) return;
     this.selectedObjectId.set(objectId);
+    if (this.canSelectLocation() && typeof localStorage !== 'undefined') {
+      localStorage.setItem('stockflow.activeObjectId', objectId);
+    }
     this.cart.set({});
     this.search.set('');
     this.scanFeedback.set(null);

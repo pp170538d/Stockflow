@@ -1,3 +1,4 @@
+
 import { Component, HostListener, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -177,6 +178,8 @@ export class SalesComponent implements OnInit {
   private toast = inject(ToastService);
 
   readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly isManager = computed(() => this.auth.isManager());
+  readonly canSelectLocation = computed(() => this.auth.isAdmin() || this.auth.isManager());
 
   readonly objects = signal<BusinessObject[]>([]);
   readonly selectedObjectId = signal<string>('');
@@ -186,10 +189,11 @@ export class SalesComponent implements OnInit {
   readonly flashRef = signal<string | null>(null);
   readonly mobileBasketOpen = signal(false);
 
-readonly reportLocations = computed(() => [
-  { id: '', name: 'All stores' },
-  ...this.objects(),
-]);
+readonly reportLocations = computed(() =>
+  this.isAdmin()
+    ? [{ id: '', name: 'All stores' }, ...this.objects()]
+    : this.objects()
+);
 
   readonly ranges: RangeOption[] = [
     { label: '7d', days: 7 },
@@ -201,7 +205,7 @@ readonly reportLocations = computed(() => [
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   async ngOnInit(): Promise<void> {
-    if (this.isAdmin()) {
+    if (this.canSelectLocation()) {
       const { data } = await supabase
         .from('objects')
         .select('*')
@@ -209,6 +213,20 @@ readonly reportLocations = computed(() => [
         .order('name');
 
       this.objects.set((data ?? []) as BusinessObject[]);
+
+      const remembered =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('stockflow.activeObjectId')
+          : null;
+
+      const selected =
+        this.objects().find((o) => o.id === remembered)?.id ??
+        this.objects()[0]?.id ??
+        '';
+
+      this.selectedObjectId.set(selected);
+    } else {
+      this.selectedObjectId.set(this.auth.profile()?.object_id ?? '');
     }
 
     await this.reload(1);
@@ -228,6 +246,9 @@ readonly reportLocations = computed(() => [
 
   onObjectChange(objectId: string): void {
     this.selectedObjectId.set(objectId);
+    if (objectId && typeof localStorage !== 'undefined') {
+      localStorage.setItem('stockflow.activeObjectId', objectId);
+    }
     void this.reload(1);
   }
 
@@ -929,3 +950,5 @@ function startOfToday(): Date {
   d.setHours(0, 0, 0, 0);
   return d;
 }
+
+

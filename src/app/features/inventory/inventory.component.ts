@@ -132,6 +132,11 @@ export class InventoryComponent implements OnInit {
 
   readonly days = INSIGHT_DAYS;
   readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly isManager = computed(() => this.auth.isManager());
+
+readonly canSelectLocation = computed(
+  () => this.auth.isAdmin() || this.auth.isManager()
+);
 
   readonly objects = signal<BusinessObject[]>([]);
   readonly selectedObjectId = signal<string | null>(null);
@@ -347,55 +352,93 @@ export class InventoryComponent implements OnInit {
     });
   }
 
-  async ngOnInit(): Promise<void> {
-    const params = this.route.snapshot.queryParamMap;
+async ngOnInit(): Promise<void> {
+  const params = this.route.snapshot.queryParamMap;
+  const requestedObjectId = params.get('object');
+  const requestedFilter = params.get('filter') as Filter | null;
+  const requestedFocusId = params.get('focus');
 
-    const requestedObjectId = params.get('object');
-    const requestedFilter = params.get('filter') as Filter | null;
-    const requestedFocusId = params.get('focus');
+  if (this.isAdmin()) {
+    const { data, error } = await supabase
+      .from('objects')
+      .select('*')
+      .eq('active', true)
+      .order('name');
 
-    if (this.isAdmin()) {
-      const { data } = await supabase
-        .from('objects')
-        .select('*')
-        .eq('active', true)
-        .order('name');
-
-      this.objects.set((data ?? []) as BusinessObject[]);
-
-      // Deep link location wins.
-      // If it doesn't exist anymore, fall back to the first active location.
-      const chosen =
-        this.objects().find((o) => o.id === requestedObjectId)?.id ??
-        this.objects()[0]?.id ??
-        null;
-
-      if (chosen) {
-        await this.selectObject(chosen, false, false);
-      }
+    if (error) {
+      this.toast.error(error.message);
     } else {
-      const own = this.auth.profile()?.object_id ?? null;
+      this.objects.set((data ?? []) as BusinessObject[]);
+    }
+  } else if (this.isManager()) {
+    const managerId = this.auth.profile()?.id;
 
-      if (own) {
-        await this.selectObject(own, false, false);
+    if (managerId) {
+      const { data, error } = await supabase.rpc('get_manager_objects', {
+        p_manager_id: managerId,
+      });
+
+      if (error) {
+        this.toast.error(error.message);
+      } else {
+        const assignments =
+          (
+            data as {
+              items?: Array<{
+                object_id: string;
+                object_name: string;
+              }>;
+            } | null
+          )?.items ?? [];
+
+        this.objects.set(
+          assignments.map((item) => ({
+            id: item.object_id,
+            name: item.object_name,
+            active: true,
+          })) as BusinessObject[]
+        );
       }
     }
+  } else {
+    const own = this.auth.profile()?.object_id ?? null;
 
-    // IMPORTANT:
-    // selectObject() resets filter to "all", so the URL filter must
-    // be applied AFTER the initial location has been loaded.
-    if (
-      requestedFilter === 'reorder' ||
-      requestedFilter === 'soon' ||
-      requestedFilter === 'healthy' ||
-      requestedFilter === 'idle'
-    ) {
-      this.filter.set(requestedFilter);
-    }
-    if (requestedFocusId) {
-      this.focusProduct(requestedFocusId);
+    if (own) {
+      await this.selectObject(own, false, false);
     }
   }
+
+  if (this.canSelectLocation()) {
+    const rememberedObjectId =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem('stockflow.activeObjectId')
+        : null;
+
+    const chosen =
+      this.objects().find((o) => o.id === requestedObjectId)?.id ??
+      this.objects().find((o) => o.id === rememberedObjectId)?.id ??
+      this.objects()[0]?.id ??
+      null;
+
+    if (chosen) {
+      await this.selectObject(chosen, false, false);
+    }
+  }
+
+  // selectObject() resets the filter, so apply the URL filter afterwards.
+  if (
+    requestedFilter === 'reorder' ||
+    requestedFilter === 'soon' ||
+    requestedFilter === 'healthy' ||
+    requestedFilter === 'idle'
+  ) {
+    this.filter.set(requestedFilter);
+  }
+
+  if (requestedFocusId) {
+    this.focusProduct(requestedFocusId);
+  }
+}
 
   async selectObject(
     objectId: string,
@@ -405,6 +448,9 @@ export class InventoryComponent implements OnInit {
     if (!objectId) return;
 
     this.selectedObjectId.set(objectId);
+    if (this.canSelectLocation() && typeof localStorage !== 'undefined') {
+  localStorage.setItem('stockflow.activeObjectId', objectId);
+}
 
     if (resetFilter) {
       this.filter.set('all');

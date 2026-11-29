@@ -26,11 +26,11 @@ export class UsersComponent implements OnInit {
   readonly search = signal('');
   readonly objects = signal<BusinessObject[]>([]);
 
-  // Edit drawer state
   readonly drawerOpen = signal(false);
   readonly editingUser = signal<UserRow | null>(null);
   readonly draftRole = signal<UserRole>('SELLER');
   readonly draftObjectId = signal<string>('');
+  readonly draftManagerObjectIds = signal<string[]>([]);
   readonly saving = signal(false);
   readonly formError = signal<string | null>(null);
 
@@ -38,38 +38,65 @@ export class UsersComponent implements OnInit {
     const q = this.search().trim().toLowerCase();
     const list = this.svc.users();
     if (!q) return list;
+
     return list.filter(
       (u) =>
         (u.email ?? '').toLowerCase().includes(q) ||
-        (u.full_name ?? '').toLowerCase().includes(q)
+        (u.full_name ?? '').toLowerCase().includes(q) ||
+        u.manager_objects.some((o) => o.object_name.toLowerCase().includes(q))
     );
   });
 
   async ngOnInit(): Promise<void> {
-    this.svc.load();
+    await this.svc.load();
     const { data } = await supabase.from('objects').select('*').eq('active', true).order('name');
     this.objects.set((data ?? []) as BusinessObject[]);
   }
 
   openEdit(u: UserRow): void {
-    // The demo account is read-only here. The buttons are hidden in the
-    // template, but this guard also covers direct calls from the console.
     if (this.auth.isDemo()) return;
 
     this.editingUser.set(u);
     this.draftRole.set(u.role);
     this.draftObjectId.set(u.object_id ?? '');
+    this.draftManagerObjectIds.set(u.manager_objects.map((o) => o.object_id));
     this.formError.set(null);
     this.drawerOpen.set(true);
   }
 
   closeDrawer(): void {
+    if (this.saving()) return;
     this.drawerOpen.set(false);
   }
 
+  toggleManagerObject(objectId: string, checked: boolean): void {
+    this.draftManagerObjectIds.update((ids) =>
+      checked ? [...new Set([...ids, objectId])] : ids.filter((id) => id !== objectId)
+    );
+  }
+
+  isManagerObjectSelected(objectId: string): boolean {
+    return this.draftManagerObjectIds().includes(objectId);
+  }
+
+  locationSummary(u: UserRow): string {
+    if (u.role === 'ADMIN') return 'All locations';
+    if (u.role === 'MANAGER') {
+      const names = u.manager_objects.map((o) => o.object_name);
+      if (names.length === 0) return 'No locations assigned';
+      if (names.length <= 2) return names.join(', ');
+      return `${names.slice(0, 2).join(', ')} +${names.length - 2}`;
+    }
+    return u.object?.name ?? 'No location assigned';
+  }
+
+  roleTone(role: UserRole): 'info' | 'warning' | 'success' {
+    if (role === 'ADMIN') return 'info';
+    if (role === 'MANAGER') return 'warning';
+    return 'success';
+  }
+
   async save(): Promise<void> {
-    // Second line of defence — RLS blocks this too, but failing early
-    // avoids a pointless round-trip and a raw Postgres error.
     if (this.auth.isDemo()) {
       this.formError.set('This action is disabled in the demo account.');
       return;
@@ -78,13 +105,23 @@ export class UsersComponent implements OnInit {
     const u = this.editingUser();
     if (!u) return;
 
-        if (this.isSelf(u) && u.role === 'ADMIN' && this.draftRole() !== 'ADMIN') {
+    const nextRole = this.draftRole();
+    if (this.isSelf(u) && u.role === 'ADMIN' && nextRole !== 'ADMIN') {
       this.formError.set("You can't remove your own admin role.");
       return;
     }
 
-    // Elevating someone to ADMIN is privileged — confirm it explicitly.
-    if (this.draftRole() === 'ADMIN' && u.role !== 'ADMIN') {
+    if (nextRole === 'SELLER' && !this.draftObjectId()) {
+      this.formError.set('Choose a location for the seller.');
+      return;
+    }
+
+    if (nextRole === 'MANAGER' && this.draftManagerObjectIds().length === 0) {
+      this.formError.set('Choose at least one location for the manager.');
+      return;
+    }
+
+    if (nextRole === 'ADMIN' && u.role !== 'ADMIN') {
       const ok = await this.confirm.ask({
         title: 'Grant admin access?',
         message: `${u.full_name || u.email} will get full access to every object and all management actions.`,
@@ -96,19 +133,38 @@ export class UsersComponent implements OnInit {
 
     this.saving.set(true);
     this.formError.set(null);
-    // Update role, then object (sellers need an object; admins don't)
-    const roleErr = await this.svc.setRole(u.id, this.draftRole());
-    const objectId = this.draftRole() === 'ADMIN' ? null : (this.draftObjectId() || null);
-    const objErr = roleErr ? null : await this.svc.setObject(u.id, objectId);
+
+    let err: string | null = null;
+
+    // Clear manager assignments while the profile is still a manager.
+    if (u.role === 'MANAGER' && nextRole !== 'MANAGER') {
+      err = await this.svc.setManagerObjects(u.id, []);
+    }
+
+    if (!err && u.role !== nextRole) {
+      err = await this.svc.setRole(u.id, nextRole);
+    }
+
+    if (!err) {
+      const objectId = nextRole === 'SELLER' ? this.draftObjectId() : null;
+      err = await this.svc.setObject(u.id, objectId);
+    }
+
+    if (!err && nextRole === 'MANAGER') {
+      err = await this.svc.setManagerObjects(u.id, this.draftManagerObjectIds());
+    }
+
+    if (!err) await this.svc.load();
     this.saving.set(false);
-    const err = roleErr || objErr;
+
     if (err) {
       this.formError.set(err);
       this.toast.error(err);
-    } else {
-      this.drawerOpen.set(false);
-      this.toast.success(`${u.full_name || u.email} updated.`);
+      return;
     }
+
+    this.drawerOpen.set(false);
+    this.toast.success(`${u.full_name || u.email} updated.`);
   }
 
   isSelf(u: UserRow): boolean {

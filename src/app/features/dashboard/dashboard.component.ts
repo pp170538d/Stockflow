@@ -1,4 +1,5 @@
 
+
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
@@ -65,6 +66,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly ranges: RangeDays[] = [7, 30, 90];
 
   readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly isManager = computed(() => this.auth.isManager());
   readonly W = W;
   readonly H = H;
 
@@ -72,9 +74,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly hover = signal<number | null>(null);
 
   ngOnInit(): void {
-    // Seller: RLS already limits to own store; passing it keeps the RPC explicit.
-    const own = this.isAdmin() ? null : this.auth.profile()?.object_id ?? null;
-    this.svc.load(own, this.svc.days());
+    // Manager works in the location selected in operational modules.
+    const remembered =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem('stockflow.activeObjectId')
+        : null;
+
+    const objectId = this.isAdmin()
+      ? null
+      : this.isManager()
+        ? remembered
+        : this.auth.profile()?.object_id ?? null;
+
+    this.svc.load(objectId, this.svc.days());
     this.svc.connect();
   }
 
@@ -359,5 +371,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   abs(n: number): number { return Math.abs(n); }
 }
+
+
 
 

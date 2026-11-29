@@ -1,3 +1,4 @@
+
 <div class="mx-auto max-w-5xl">
 
   <!-- ======================= HEADER ======================= -->
@@ -16,7 +17,7 @@
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
 
-      @if (isAdmin()) {
+      @if (canSelectLocation()) {
         <div class="w-full sm:w-60">
           <app-location-picker
             [locations]="objects()"
@@ -317,3 +318,4 @@
   </div>
 
 </div>
+

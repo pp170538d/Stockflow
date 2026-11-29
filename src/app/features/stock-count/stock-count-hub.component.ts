@@ -1,3 +1,4 @@
+
 import {
   Component,
   OnInit,
@@ -34,6 +35,8 @@ export class StockCountHubComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly isManager = computed(() => this.auth.isManager());
+  readonly canSelectLocation = computed(() => this.auth.isAdmin() || this.auth.isManager());
 
   readonly selectedObject = computed(() =>
     this.objects().find(
@@ -55,7 +58,7 @@ export class StockCountHubComponent implements OnInit {
 
     const profile = this.auth.profile();
 
-    if (this.isAdmin()) {
+    if (this.canSelectLocation()) {
       const { data, error } = await supabase
         .from('objects')
         .select('*')
@@ -72,7 +75,13 @@ export class StockCountHubComponent implements OnInit {
 
       this.objects.set(objects);
 
+      const remembered =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('stockflow.activeObjectId')
+          : null;
+
       const initialObjectId =
+        objects.find((o) => o.id === remembered)?.id ??
         objects[0]?.id ?? null;
 
       if (initialObjectId) {
@@ -112,6 +121,9 @@ export class StockCountHubComponent implements OnInit {
     if (!objectId) return;
 
     this.objectId.set(objectId);
+    if (this.canSelectLocation() && typeof localStorage !== 'undefined') {
+      localStorage.setItem('stockflow.activeObjectId', objectId);
+    }
     this.loading.set(true);
     this.error.set(null);
 
@@ -188,3 +200,4 @@ export class StockCountHubComponent implements OnInit {
     );
   }
 }
+

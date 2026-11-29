@@ -1,3 +1,4 @@
+
 import {
   Component,
   OnInit,
@@ -136,6 +137,7 @@ export class StockTransferComponent implements OnInit {
   private confirm = inject(ConfirmService);
 
   readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly canSelectSource = computed(() => this.auth.isAdmin() || this.auth.isManager());
 
   // -------------------------------------------------------------------
   // Stores
@@ -208,20 +210,24 @@ export class StockTransferComponent implements OnInit {
 
     const profile = this.auth.profile();
 
-    const sourceId = this.isAdmin()
+    const remembered =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem('stockflow.activeObjectId')
+        : null;
+
+    const sourceId = this.canSelectSource()
       ? (
-          objects.find(
-            (object) => object.id === requestedSource
-          )?.id ??
+          objects.find((object) => object.id === requestedSource)?.id ??
+          objects.find((object) => object.id === remembered)?.id ??
           objects[0]?.id ??
           ''
         )
-      : (
-          profile?.object_id ??
-          ''
-        );
+      : (profile?.object_id ?? '');
 
     this.sourceObjectId.set(sourceId);
+    if (sourceId && this.canSelectSource() && typeof localStorage !== 'undefined') {
+      localStorage.setItem('stockflow.activeObjectId', sourceId);
+    }
 
     const destinationId =
       objects.find(
@@ -246,6 +252,9 @@ export class StockTransferComponent implements OnInit {
     if (!objectId || objectId === this.sourceObjectId()) return;
 
     this.sourceObjectId.set(objectId);
+    if (this.canSelectSource() && typeof localStorage !== 'undefined') {
+      localStorage.setItem('stockflow.activeObjectId', objectId);
+    }
 
     if (this.destinationObjectId() === objectId) {
       const nextDestination =

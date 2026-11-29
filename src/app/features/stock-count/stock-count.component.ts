@@ -1,3 +1,4 @@
+
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -88,7 +89,9 @@ export class StockCountComponent implements OnInit {
   readonly scanError = signal<string | null>(null);
   readonly lastScannedProductId = signal<string | null>(null);
 
-  readonly isAdmin = computed(() => this.auth.isAdmin());
+  readonly canSelectLocation = computed(() =>
+    this.auth.isAdmin() || this.auth.isManager()
+  );
 
   readonly form: FormGroup = this.fb.group({
     counted_by: [''],
@@ -120,19 +123,54 @@ export class StockCountComponent implements OnInit {
 
     const paramObject = this.route.snapshot.queryParamMap.get('object');
 
-    if (this.isAdmin()) {
-      const { data } = await supabase.from('objects').select('*').eq('active', true).order('name');
-      this.objects.set((data ?? []) as BusinessObject[]);
-      const chosen = this.objects().find((o) => o.id === paramObject)?.id ?? this.objects()[0]?.id ?? null;
+    if (this.canSelectLocation()) {
+      // RLS returns every active object for ADMIN and only assigned objects for MANAGER.
+      const { data, error } = await supabase
+        .from('objects')
+        .select('*')
+        .eq('active', true)
+        .order('name');
+
+      if (error) {
+        this.toast.error(error.message);
+        return;
+      }
+
+      const objects = (data ?? []) as BusinessObject[];
+      this.objects.set(objects);
+
+      const remembered =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('stockflow.activeObjectId')
+          : null;
+
+      const chosen =
+        objects.find((o) => o.id === paramObject)?.id ??
+        objects.find((o) => o.id === remembered)?.id ??
+        objects[0]?.id ??
+        null;
+
       if (chosen) await this.selectObject(chosen);
     } else {
       const own = this.auth.profile()?.object_id ?? null;
-      if (own) await this.selectObject(own);
+      if (!own) return;
+
+      const { data } = await supabase
+        .from('objects')
+        .select('*')
+        .eq('id', own)
+        .maybeSingle();
+
+      if (data) this.objects.set([data as BusinessObject]);
+      await this.selectObject(own);
     }
   }
 
   async selectObject(objectId: string): Promise<void> {
     this.objectId.set(objectId);
+    if (this.canSelectLocation() && typeof localStorage !== 'undefined') {
+      localStorage.setItem('stockflow.activeObjectId', objectId);
+    }
     this.objectName.set(this.objects().find((o) => o.id === objectId)?.name ?? '');
     this.view.set('all');
     await this.build(objectId);

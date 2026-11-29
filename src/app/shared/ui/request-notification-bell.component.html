@@ -1,0 +1,34 @@
+<div class="relative">
+  <button type="button" (click)="toggle()" aria-label="Notifications"
+    class="relative grid h-11 w-11 place-items-center rounded-xl border border-transparent text-slate-500 transition hover:border-slate-200 hover:bg-white hover:text-slate-700 hover:shadow-sm sm:h-10 sm:w-10"
+    [class.border-slate-200]="open()" [class.bg-white]="open()" [class.text-brand-700]="open()" [class.shadow-sm]="open()">
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    @if(notifications.unreadCount()>0){<span class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-white">{{notifications.unreadCount()>99?'99+':notifications.unreadCount()}}</span>}
+  </button>
+
+  @if(open()){
+    <div class="fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[380px]">
+      <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3"><div><h2 class="text-sm font-semibold text-slate-900">Notifications</h2><p class="text-xs text-slate-400">{{notifications.unreadCount()}} unread</p></div><button type="button" (click)="notifications.markAllRead()" [disabled]="notifications.unreadCount()===0" class="text-xs font-semibold text-brand-700 disabled:opacity-40">Mark all read</button></div>
+      <div class="flex gap-1 overflow-x-auto border-b border-slate-100 px-3 py-2">
+        <button type="button" (click)="filter.set('ALL')" class="rounded-full px-3 py-1.5 text-xs font-semibold" [class.bg-brand-600]="filter()==='ALL'" [class.text-white]="filter()==='ALL'" [class.text-slate-600]="filter()!=='ALL'">All</button>
+        <button type="button" (click)="filter.set('UNREAD')" class="whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold" [class.bg-brand-600]="filter()==='UNREAD'" [class.text-white]="filter()==='UNREAD'" [class.text-slate-600]="filter()!=='UNREAD'">Unread {{notifications.unreadCount()}}</button>
+        <button type="button" (click)="filter.set('FLAGGED')" class="whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold" [class.bg-amber-500]="filter()==='FLAGGED'" [class.text-white]="filter()==='FLAGGED'" [class.text-slate-600]="filter()!=='FLAGGED'">Flagged {{notifications.flaggedCount()}}</button>
+      </div>
+      <div class="max-h-[min(60vh,420px)] overflow-y-auto">
+        @if(notifications.loading()&&notifications.items().length===0){<div class="space-y-3 p-4">@for(row of [1,2,3];track row){<div class="h-16 animate-pulse rounded-xl bg-slate-100"></div>}</div>}@else{
+          @for(item of filtered();track item.id){
+            <div class="relative border-b border-slate-100 last:border-0" [class.bg-blue-50]="!item.read_at">
+              <button type="button" (click)="openNotification(item)" class="flex min-h-20 w-full gap-3 px-4 py-3 pr-12 text-left transition hover:bg-slate-50">
+                <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class.bg-brand-500]="!item.read_at" [class.bg-transparent]="item.read_at"></span>
+                <span class="min-w-0 flex-1"><span class="flex items-center gap-1.5"><span class="truncate text-sm" [class.font-semibold]="!item.read_at">{{item.title}}</span>@if(item.flagged_at){<span class="text-amber-500" aria-label="Flagged">⚑</span>}</span>@if(item.message){<span class="mt-0.5 line-clamp-2 block text-xs leading-5 text-slate-500">{{item.message}}</span>}<span class="mt-1 block text-[11px] text-slate-400">{{item.created_at|date:'short'}}</span></span>
+              </button>
+              <button type="button" (click)="toggleMenu($event,item.id)" aria-label="Notification actions" class="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-slate-400 hover:bg-white hover:text-slate-700">•••</button>
+              @if(menuId()===item.id){<div class="absolute right-2 top-11 z-10 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"><button type="button" (click)="toggleRead($event,item)" class="w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">{{item.read_at?'Mark as unread':'Mark as read'}}</button><button type="button" (click)="toggleFlag($event,item)" class="w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50">{{item.flagged_at?'Remove flag':'Flag for follow-up'}}</button></div>}
+            </div>
+          }@empty{<div class="px-6 py-10 text-center"><div class="text-sm font-medium text-slate-700">No notifications</div><p class="mt-1 text-xs text-slate-400">Nothing in this view.</p></div>}
+        }
+      </div>
+      <a routerLink="/request" (click)="open.set(false)" class="block border-t border-slate-100 px-4 py-3 text-center text-xs font-semibold text-brand-700 hover:bg-slate-50">View requests</a>
+    </div>
+  }
+</div>

@@ -1,3 +1,4 @@
+
 <div class="mx-auto max-w-4xl">
   <!-- Header -->
   <div class="mb-6">
@@ -22,7 +23,7 @@
 
   <!-- Location -->
   <div class="mb-4">
-    @if (isAdmin()) {
+    @if (canSelectLocation()) {
     <div class="max-w-sm">
       <label class="mb-1.5 block text-sm font-medium text-slate-700">
         Location

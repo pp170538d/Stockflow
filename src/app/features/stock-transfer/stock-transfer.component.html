@@ -1,3 +1,4 @@
+
 <div class="mx-auto max-w-6xl pb-10">
 
     <!-- ======================= HEADER ======================= -->
@@ -56,7 +57,7 @@
                 </div>
 
                 <div class="mt-4">
-                    @if (isAdmin()) {
+                    @if (canSelectSource()) {
                     <app-location-picker [locations]="objects()" [selectedId]="sourceObjectId()"
                         [excludeId]="destinationObjectId()" tone="source" (selected)="changeSource($event)" />
                     } @else {
@@ -81,7 +82,7 @@
             <!-- SWAP DIRECTION -->
             <div class="flex items-center justify-center py-1 md:py-0">
 
-                @if (isAdmin()) {
+                @if (canSelectSource()) {
                 <button type="button" (click)="swapLocations()" title="Swap locations"
                     aria-label="Swap source and destination locations"
                     class="group flex h-12 w-12 rotate-90 items-center justify-center rounded-full bg-sky-600 text-white shadow-lg shadow-sky-600/20 transition hover:scale-105 hover:bg-sky-700 hover:shadow-xl active:scale-95 md:rotate-0">

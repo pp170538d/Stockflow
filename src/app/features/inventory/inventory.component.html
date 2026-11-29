@@ -7,7 +7,7 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-2">
-    @if (isAdmin()) {
+    @if (canSelectLocation()) {
     <div class="w-full sm:w-64">
       <app-location-picker [locations]="objects()" [selectedId]="selectedObjectId() ?? ''" tone="neutral"
         (selected)="selectObject($event)" />

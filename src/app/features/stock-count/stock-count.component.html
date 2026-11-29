@@ -1,3 +1,4 @@
+
 <div class="mx-auto max-w-5xl pb-36">
 
   <!-- ======================= HEADER ======================= -->
@@ -20,7 +21,7 @@
   <div class="mb-4 grid grid-cols-1 gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-3">
     <div>
       <label class="mb-1.5 block text-xs font-medium text-slate-600">Store</label>
-      @if (isAdmin()) {
+      @if (canSelectLocation()) {
   <app-location-picker
     [locations]="objects()"
     [selectedId]="objectId() ?? ''"
