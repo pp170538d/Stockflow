@@ -9,11 +9,13 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { DrawerComponent } from '../../shared/ui/drawer.component';
 import { ToastService } from '../../shared/ui/toast.service';
 import { ConfirmService } from '../../shared/ui/confirm.service';
+import { ProductImageComponent } from '../../shared/ui/product-image.component';
+import { ProductImageService } from './product-image.service';
 
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, DrawerComponent],
+  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, BadgeComponent, EmptyStateComponent, DrawerComponent, ProductImageComponent],
   templateUrl: './products.component.html',
 })
 export class ProductsComponent implements OnInit {
@@ -22,6 +24,7 @@ export class ProductsComponent implements OnInit {
   private fb = inject(FormBuilder);
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
+  private images = inject(ProductImageService);
 
   readonly search = signal('');
   readonly categoryFilter = signal<string>('');
@@ -29,6 +32,9 @@ export class ProductsComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   readonly saving = signal(false);
   readonly formError = signal<string | null>(null);
+  readonly imageBusy = signal(false);
+  readonly imageError = signal<string | null>(null);
+  readonly editingProduct = computed(() => this.svc.products().find((p) => p.id === this.editingId()) ?? null);
 
   readonly drawerTitle = computed(() => (this.editingId() ? 'Edit product' : 'New product'));
 
@@ -100,6 +106,7 @@ export class ProductsComponent implements OnInit {
 
     this.editingId.set(p.id);
     this.formError.set(null);
+    this.imageError.set(null);
     this.form.reset({
       sku: p.sku,
       barcode: p.barcode ?? '',
@@ -113,7 +120,52 @@ export class ProductsComponent implements OnInit {
   }
 
   closeDrawer(): void {
+    if (this.imageBusy()) return;
     this.drawerOpen.set(false);
+  }
+
+  async onImageSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const product = this.editingProduct();
+    if (!file || !product || this.imageBusy()) return;
+
+    this.imageBusy.set(true);
+    this.imageError.set(null);
+    const { error } = await this.images.upload(product, file);
+    if (error) {
+      this.imageError.set(error);
+      this.toast.error(error);
+    } else {
+      await this.svc.load();
+      this.toast.success(product.image_path ? 'Product image replaced.' : 'Product image added.');
+    }
+    this.imageBusy.set(false);
+  }
+
+  async removeImage(): Promise<void> {
+    const product = this.editingProduct();
+    if (!product?.image_path || this.imageBusy()) return;
+    const ok = await this.confirm.ask({
+      title: 'Remove product image?',
+      message: `${product.name} will use the default product placeholder.`,
+      confirmLabel: 'Remove image',
+      tone: 'danger',
+    });
+    if (!ok) return;
+
+    this.imageBusy.set(true);
+    this.imageError.set(null);
+    const { error } = await this.images.remove(product);
+    if (error) {
+      this.imageError.set(error);
+      this.toast.error(error);
+    } else {
+      await this.svc.load();
+      this.toast.success('Product image removed.');
+    }
+    this.imageBusy.set(false);
   }
 
   async save(): Promise<void> {
@@ -196,3 +248,4 @@ function toPrice(value: string): number | null {
 
   return Math.round(Number(text) * 100) / 100;
 }
+

@@ -1,5 +1,3 @@
-
-
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,6 +19,7 @@ import { ToastService } from '../../shared/ui/toast.service';
 import { StockHistoryDialogComponent } from './stock-history-dialog.component';
 import { runwayLabel } from '../../core/stock/runway';
 import { LocationPickerComponent } from '../../shared/ui/location-picker.component';
+import { ProductImageComponent } from '../../shared/ui/product-image.component';
 
 type Filter = 'all' | 'reorder' | 'soon' | 'healthy' | 'idle';
 type Sort = 'urgency' | 'onhandAsc' | 'onhandDesc' | 'nameAsc' | 'nameDesc';
@@ -56,6 +55,7 @@ function notZero(control: AbstractControl): ValidationErrors | null {
     DrawerComponent,
     StockHistoryDialogComponent,
     LocationPickerComponent,
+    ProductImageComponent,
   ],
   templateUrl: './inventory.component.html',
   styles: [`

@@ -15,28 +15,18 @@
     }
 
     @if (isAdmin()) {
-<a
-  [routerLink]="['/data']"
-  [queryParams]="{ tab: 'stock' }"
-  class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
->
-  <svg
-    class="h-4 w-4 text-slate-400"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  >
-    <path d="M12 3v12" />
-    <path d="m7 10 5 5 5-5" />
-    <path d="M5 21h14" />
-  </svg>
+    <a [routerLink]="['/data']" [queryParams]="{ tab: 'stock' }"
+      class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+      <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </svg>
 
-  Import / export
-</a>
-}
+      Import / export
+    </a>
+    }
 
     @if (selectedObjectId()) {
     <a [routerLink]="['/inventory/transfer']" [queryParams]="{ from: selectedObjectId() }"
@@ -52,7 +42,7 @@
 
       Transfer stock
     </a>
-    
+
     <button type="button" (click)="openRecord()"
       class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700">
       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -177,8 +167,10 @@
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div class="flex min-w-0 items-center gap-3">
       <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 5v4M3 15v4M21 5v4M21 15v4"/><path d="M7 7v10M10 7v10M14 7v10M17 7v10"/>
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 5v4M3 15v4M21 5v4M21 15v4" />
+          <path d="M7 7v10M10 7v10M14 7v10M17 7v10" />
         </svg>
       </span>
       <div class="min-w-0">
@@ -191,12 +183,17 @@
         (input)="onInventoryScanInput($any($event.target).value)" (keydown.enter)="onInventoryScanEnter($event)"
         placeholder="Scan barcode or enter SKU"
         class="h-11 w-full rounded-xl border border-white/20 bg-white pl-4 pr-24 font-mono text-sm text-slate-900 outline-none transition placeholder:font-sans placeholder:text-slate-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-400/20" />
-      <kbd class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">Enter</kbd>
+      <kbd
+        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">Enter</kbd>
     </div>
   </div>
   @if (scanError()) {
-  <div class="mt-3 flex items-center gap-2 rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-200 ring-1 ring-red-400/30">
-    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 17h.01"/></svg>
+  <div
+    class="mt-3 flex items-center gap-2 rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-200 ring-1 ring-red-400/30">
+    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v5M12 17h.01" />
+    </svg>
     {{ scanError() }}
   </div>
   }
@@ -208,7 +205,9 @@
     class="row-in cursor-pointer rounded-2xl bg-white p-4 ring-1 ring-slate-200 active:bg-slate-50"
     [class.row-flash]="flashId() === r.product_id" [style.animation-delay.ms]="delay(i)">
     <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
+      <app-product-image [productId]="r.product_id" [imagePath]="r.product?.image_path ?? null"
+        [imageVersion]="r.product?.image_version ?? 0" [name]="r.product?.name || 'Product'" size="md" />
+      <div class="min-w-0 flex-1">
         <div class="truncate font-medium text-slate-900">{{ r.product?.name || 'Product' }}</div>
         <div class="truncate text-xs text-slate-400">
           <span class="font-mono">{{ r.product?.sku }}</span>@if (r.product?.category) { · {{ r.product?.category }} }
@@ -279,18 +278,26 @@
   <table class="w-full text-left text-sm">
     <thead class="border-b border-slate-200 bg-slate-50/60 text-[11px] uppercase tracking-wide text-slate-400">
       <tr>
-        <th class="p-1" [attr.aria-sort]="sort()==='nameAsc' ? 'ascending' : sort()==='nameDesc' ? 'descending' : 'none'">
+        <th class="p-1"
+          [attr.aria-sort]="sort()==='nameAsc' ? 'ascending' : sort()==='nameDesc' ? 'descending' : 'none'">
           <button type="button" (click)="setHeaderSort('name')" title="Sort by product"
             class="group inline-flex w-full items-center gap-1.5 rounded-lg px-4 py-2 font-semibold transition hover:bg-slate-200/70 hover:text-slate-900"
-            [class.bg-slate-200]="sort()==='nameAsc' || sort()==='nameDesc'" [class.text-slate-900]="sort()==='nameAsc' || sort()==='nameDesc'">
-            <span>Product</span><span class="grid h-5 min-w-5 place-items-center rounded bg-white/80 px-1 text-[11px] font-bold shadow-sm ring-1 ring-slate-200" [class.text-brand-600]="sort()==='nameAsc' || sort()==='nameDesc'">{{ productSortMark() }}</span>
+            [class.bg-slate-200]="sort()==='nameAsc' || sort()==='nameDesc'"
+            [class.text-slate-900]="sort()==='nameAsc' || sort()==='nameDesc'">
+            <span>Product</span><span
+              class="grid h-5 min-w-5 place-items-center rounded bg-white/80 px-1 text-[11px] font-bold shadow-sm ring-1 ring-slate-200"
+              [class.text-brand-600]="sort()==='nameAsc' || sort()==='nameDesc'">{{ productSortMark() }}</span>
           </button>
         </th>
-        <th class="p-1 text-right" [attr.aria-sort]="sort()==='onhandAsc' ? 'ascending' : sort()==='onhandDesc' ? 'descending' : 'none'">
+        <th class="p-1 text-right"
+          [attr.aria-sort]="sort()==='onhandAsc' ? 'ascending' : sort()==='onhandDesc' ? 'descending' : 'none'">
           <button type="button" (click)="setHeaderSort('onhand')" title="Sort by on-hand stock"
             class="group inline-flex w-full items-center justify-end gap-1.5 rounded-lg px-3 py-2 font-semibold transition hover:bg-slate-200/70 hover:text-slate-900"
-            [class.bg-slate-200]="sort()==='onhandAsc' || sort()==='onhandDesc'" [class.text-slate-900]="sort()==='onhandAsc' || sort()==='onhandDesc'">
-            <span>On hand</span><span class="grid h-5 min-w-5 place-items-center rounded bg-white/80 px-1 text-[11px] font-bold shadow-sm ring-1 ring-slate-200" [class.text-brand-600]="sort()==='onhandAsc' || sort()==='onhandDesc'">{{ onHandSortMark() }}</span>
+            [class.bg-slate-200]="sort()==='onhandAsc' || sort()==='onhandDesc'"
+            [class.text-slate-900]="sort()==='onhandAsc' || sort()==='onhandDesc'">
+            <span>On hand</span><span
+              class="grid h-5 min-w-5 place-items-center rounded bg-white/80 px-1 text-[11px] font-bold shadow-sm ring-1 ring-slate-200"
+              [class.text-brand-600]="sort()==='onhandAsc' || sort()==='onhandDesc'">{{ onHandSortMark() }}</span>
           </button>
         </th>
         <th class="w-[24%] px-4 py-3 font-medium">{{ days }}-day trend</th>
@@ -302,12 +309,15 @@
     <tbody class="divide-y divide-slate-100">
       @for (r of filtered(); track r.product_id; let i = $index) {
       @let t = tone(r.urgency);
-      <tr [attr.data-product-id]="r.product_id" (click)="openHistory(r)" class="row-in group cursor-pointer transition hover:bg-slate-50/70"
+      <tr [attr.data-product-id]="r.product_id" (click)="openHistory(r)"
+        class="row-in group cursor-pointer transition hover:bg-slate-50/70"
         [class.row-flash]="flashId() === r.product_id" [style.animation-delay.ms]="delay(i)">
 
         <td class="px-5 py-3.5">
           <div class="flex items-center gap-3">
             <span class="h-8 w-1 shrink-0 rounded-full" [style.background]="t.hex"></span>
+            <app-product-image [productId]="r.product_id" [imagePath]="r.product?.image_path ?? null"
+              [imageVersion]="r.product?.image_version ?? 0" [name]="r.product?.name || 'Product'" size="table" />
             <div class="min-w-0">
               <div class="truncate font-medium text-slate-900">{{ r.product?.name || 'Product' }}</div>
               <div class="truncate text-xs text-slate-400">
@@ -359,7 +369,8 @@
 
           @if (r.coverageState === 'top_up') {
           <div class="text-[11px] font-medium leading-4 text-slate-600">
-            Optional top-up · {{ r.orderablePacks }} pack{{ r.orderablePacks === 1 ? '' : 's' }} · {{ r.orderableQty }} units
+            Optional top-up · {{ r.orderablePacks }} pack{{ r.orderablePacks === 1 ? '' : 's' }} · {{ r.orderableQty }}
+            units
           </div>
           } @else if (r.coverageState === 'covered' && r.incomingQty > 0) {
           <div class="text-[11px] font-medium leading-4 text-slate-600">
@@ -475,14 +486,17 @@
             [class]="priceCheck()?.kind === 'ok' ? 'border-green-400 focus:border-green-500 focus:ring-green-500/20'
               : priceCheck() ? 'border-red-300 focus:border-red-400 focus:ring-red-400/20'
               : 'border-slate-300 focus:border-brand-500 focus:ring-brand-500/20'" />
-          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">{{
+          <span
+            class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">{{
             returnOptions()[0].currency }}</span>
         </div>
         @if (priceCheck(); as pc) {
         @if (pc.kind === 'ok') {
         <p class="mt-1.5 flex items-center gap-1.5 text-xs text-green-700">
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-            stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7" /></svg>
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="m5 12 5 5L20 7" />
+          </svg>
           Sold at this price
         </p>
         } @else if (pc.kind === 'used') {
@@ -494,7 +508,8 @@
           Closest:
           @for (o of pc.closest; track o.unit_price) {
           <button type="button" (click)="pickReturnPrice(o)"
-            class="rounded-full bg-white px-2 py-0.5 font-mono tabular-nums text-slate-700 ring-1 ring-slate-200 transition hover:ring-brand-400">{{ o.unit_price | number: '1.2-2' }}</button>
+            class="rounded-full bg-white px-2 py-0.5 font-mono tabular-nums text-slate-700 ring-1 ring-slate-200 transition hover:ring-brand-400">{{
+            o.unit_price | number: '1.2-2' }}</button>
           }
         </div>
         }
@@ -504,7 +519,8 @@
           Recent:
           @for (o of quickPrices(); track o.unit_price) {
           <button type="button" (click)="pickReturnPrice(o)"
-            class="rounded-full bg-white px-2 py-0.5 font-mono tabular-nums text-slate-700 ring-1 ring-slate-200 transition hover:ring-brand-400">{{ o.unit_price | number: '1.2-2' }}</button>
+            class="rounded-full bg-white px-2 py-0.5 font-mono tabular-nums text-slate-700 ring-1 ring-slate-200 transition hover:ring-brand-400">{{
+            o.unit_price | number: '1.2-2' }}</button>
           }
         </div>
         }
@@ -545,7 +561,8 @@
 
     <div>
       <label class="mb-1.5 block text-sm font-medium text-slate-700">
-        {{ form.controls.event.value === 'ADJUSTMENT' ? 'Reason' : form.controls.event.value === 'RETURN' ? 'Reason (optional)' : 'Note' }}
+        {{ form.controls.event.value === 'ADJUSTMENT' ? 'Reason' : form.controls.event.value === 'RETURN' ? 'Reason
+        (optional)' : 'Note' }}
         @if (form.controls.event.value === 'ADJUSTMENT') {
         <span class="text-red-500">*</span>
         }
@@ -581,6 +598,9 @@
   @let ht = tone(h.urgency);
   <div class="mb-5 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
     <div class="flex items-start justify-between gap-3">
+      <app-product-image [productId]="h.product_id" [imagePath]="h.product?.image_path ?? null"
+        [imageVersion]="h.product?.image_version ?? 0" [name]="h.product?.name || 'Product'" variant="main"
+        size="detail" [eager]="true" />
       <div>
         <div class="font-mono text-xs text-slate-400">{{ h.product?.sku }}</div>
         <div class="mt-1 text-3xl font-semibold leading-none tabular-nums" [class]="ht.text">{{ h.quantity }}</div>
@@ -700,6 +720,3 @@
     }
   </div>
 </app-drawer>
-
-
-

@@ -1,5 +1,3 @@
-
-
 <!-- ======================= HEADER ======================= -->
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
   <div>
@@ -237,7 +235,11 @@
   <div class="flex flex-col gap-2 xl:flex-row xl:items-center">
     <label class="relative min-w-0 flex-1">
       <span class="sr-only">Search sales</span>
-      <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
       <input type="search" [value]="search()" (input)="onSearch($any($event.target).value)"
         placeholder="Search product, SKU, store or note…"
         class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100" />
@@ -246,20 +248,28 @@
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex">
       <select [value]="saleStatus()" (change)="setSaleStatus($any($event.target).value)"
         class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100">
-        <option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="REVERSED">Reversed</option>
+        <option value="ALL">All statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="REVERSED">Reversed</option>
       </select>
-      <select [value]="rangeDays() ?? ''" (change)="onRangeChange($any($event.target).value === '' ? null : +$any($event.target).value)"
+      <select [value]="rangeDays() ?? ''"
+        (change)="onRangeChange($any($event.target).value === '' ? null : +$any($event.target).value)"
         class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100">
-        <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="">All time</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="">All time</option>
       </select>
       <select [value]="saleSort()" (change)="setSaleSort($any($event.target).value)"
         class="col-span-2 h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100 sm:col-span-1">
-        <option value="NEWEST">Newest first</option><option value="OLDEST">Oldest first</option>
+        <option value="NEWEST">Newest first</option>
+        <option value="OLDEST">Oldest first</option>
       </select>
     </div>
 
     @if (search() || saleStatus() !== 'ALL' || rangeDays() !== 30 || saleSort() !== 'NEWEST') {
-    <button type="button" (click)="clearSalesFilters()" class="h-10 shrink-0 rounded-xl px-3 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">Clear</button>
+    <button type="button" (click)="clearSalesFilters()"
+      class="h-10 shrink-0 rounded-xl px-3 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">Clear</button>
     }
   </div>
 </div>
@@ -274,14 +284,17 @@
 </div>
 } @else {
 <div class="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200" [class.opacity-60]="svc.loading()">
-  <div class="hidden border-b border-slate-200 bg-slate-50/80 px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 lg:grid lg:grid-cols-[10rem_minmax(18rem,1fr)_8rem_10rem_auto] lg:gap-x-6">
-    <span>Date</span><span>Products / sale</span><span>Store</span><span class="text-right">Value</span><span class="text-right">Action</span>
+  <div
+    class="hidden border-b border-slate-200 bg-slate-50/80 px-5 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 lg:grid lg:grid-cols-[10rem_minmax(18rem,1fr)_8rem_10rem_auto] lg:gap-x-6">
+    <span>Date</span><span>Products / sale</span><span>Store</span><span class="text-right">Value</span><span
+      class="text-right">Action</span>
   </div>
   <ul class="divide-y divide-slate-100">
     @for (g of groups(); track g.key; let i = $index) {
-    <li class="row-in grid grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-slate-50/80 lg:grid-cols-[10rem_minmax(18rem,1fr)_8rem_10rem_auto] lg:items-center lg:gap-x-6"
-      [class.bg-amber-50]="g.isReversed"
-      [class.row-flash]="g.ref && flashRef() === g.ref" [style.animation-delay.ms]="delay(i)">
+    <li
+      class="row-in grid grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-slate-50/80 lg:grid-cols-[10rem_minmax(18rem,1fr)_8rem_10rem_auto] lg:items-center lg:gap-x-6"
+      [class.bg-amber-50]="g.isReversed" [class.row-flash]="g.ref && flashRef() === g.ref"
+      [style.animation-delay.ms]="delay(i)">
 
       <!-- when -->
       <div class="flex min-w-0 items-center gap-3">
@@ -302,7 +315,8 @@
       <div class="min-w-0">
         <div class="flex min-w-0 flex-wrap gap-1.5">
           @for (l of g.lines; track l.id) {
-          <span class="inline-flex max-w-full items-center gap-1 rounded-lg bg-slate-100/90 px-2.5 py-1 text-xs font-medium text-slate-800 ring-1 ring-inset ring-slate-200">
+          <span
+            class="inline-flex max-w-full items-center gap-1 rounded-lg bg-slate-100/90 px-2.5 py-1 text-xs font-medium text-slate-800 ring-1 ring-inset ring-slate-200">
             <span class="shrink-0 font-semibold tabular-nums">{{ l.units }}×</span>
             <span class="truncate">{{ l.name }}</span>
           </span>
@@ -312,7 +326,9 @@
           <span>{{ g.lines.length }} {{ g.lines.length === 1 ? 'product' : 'products' }}</span>
           @if (g.lines.length === 1) { <span>·</span><span class="font-mono">{{ g.lines[0].sku }}</span> }
           @if (g.ref) {
-          <span class="rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-brand-700 ring-1 ring-inset ring-brand-100">Sale #{{ shortRef(g.ref) }}</span>
+          <span
+            class="rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-brand-700 ring-1 ring-inset ring-brand-100">Sale
+            #{{ shortRef(g.ref) }}</span>
           }
         </div>
         @if (g.note) { <div class="mt-1 truncate text-xs italic text-slate-500">"{{ g.note }}"</div> }
@@ -322,7 +338,8 @@
       <div class="truncate text-xs text-slate-500">{{ g.objectName }}</div>
 
       <!-- value -->
-      <div class="flex items-baseline justify-between gap-2 lg:flex-col lg:items-end lg:justify-center lg:gap-0 lg:text-right">
+      <div
+        class="flex items-baseline justify-between gap-2 lg:flex-col lg:items-end lg:justify-center lg:gap-0 lg:text-right">
         @if (g.amount !== null) {
         <span class="text-base font-semibold tabular-nums" [class.text-slate-400]="g.isReversed"
           [class.line-through]="g.isReversed" [class.text-slate-900]="!g.isReversed">
@@ -336,7 +353,8 @@
       <!-- action -->
       <div class="flex items-center lg:justify-end">
         @if (g.isReversed) {
-        <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">Reversed</span>
+        <span
+          class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">Reversed</span>
         } @else if (g.ref) {
         <button type="button" (click)="openCorrection(g)"
           class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-amber-50 hover:text-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-300"
@@ -346,12 +364,15 @@
 
       @if (g.isReversed) {
       <div class="flex min-w-0 items-start gap-2 text-xs lg:col-start-2 lg:col-end-6">
-        <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200" aria-hidden="true">↶</span>
+        <span
+          class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+          aria-hidden="true">↶</span>
         <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-5">
           <span class="font-semibold text-slate-700">Stock restored</span>
           @if (g.reversedAt) { <span class="text-slate-400">{{ ago(g.reversedAt) }}</span> }
           @if (g.reversedByName) { <span class="text-slate-400">by {{ g.reversedByName }}</span> }
-          @if (g.correctionReason) { <span class="hidden text-slate-300 sm:inline">·</span><span class="min-w-0 text-slate-600"><span class="text-slate-400">Reason:</span> {{ g.correctionReason }}</span> }
+          @if (g.correctionReason) { <span class="hidden text-slate-300 sm:inline">·</span><span
+            class="min-w-0 text-slate-600"><span class="text-slate-400">Reason:</span> {{ g.correctionReason }}</span> }
         </div>
       </div>
       }
@@ -384,41 +405,52 @@
 
   <div class="relative w-full rounded-t-2xl bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6">
     <div class="flex items-start gap-3">
-      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
+      <span
+        class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
       </span>
       <div class="min-w-0 flex-1">
         <h2 id="correct-sale-title" class="text-base font-semibold text-slate-900">Reverse entire sale</h2>
         <p class="mt-1 text-sm text-slate-500">
-          All {{ target.units }} {{ target.units === 1 ? 'unit' : 'units' }} will be restored to {{ target.objectName }}.
+          All {{ target.units }} {{ target.units === 1 ? 'unit' : 'units' }} will be restored to {{ target.objectName
+          }}.
           The original sale remains in the audit history.
         </p>
       </div>
     </div>
 
     <div class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200">
-      <div class="flex justify-between gap-4"><span class="text-slate-500">Sale</span><span class="font-mono text-slate-700">#{{ shortRef(target.ref) }}</span></div>
-      <div class="mt-1 flex justify-between gap-4"><span class="text-slate-500">Products</span><span class="font-medium text-slate-700">{{ target.lines.length }}</span></div>
+      <div class="flex justify-between gap-4"><span class="text-slate-500">Sale</span><span
+          class="font-mono text-slate-700">#{{ shortRef(target.ref) }}</span></div>
+      <div class="mt-1 flex justify-between gap-4"><span class="text-slate-500">Products</span><span
+          class="font-medium text-slate-700">{{ target.lines.length }}</span></div>
       @if (target.amount !== null) {
-      <div class="mt-1 flex justify-between gap-4"><span class="text-slate-500">Amount</span><span class="font-medium text-slate-700">{{ target.amount | number: '1.2-2' }} {{ svc.currency() }}</span></div>
+      <div class="mt-1 flex justify-between gap-4"><span class="text-slate-500">Amount</span><span
+          class="font-medium text-slate-700">{{ target.amount | number: '1.2-2' }} {{ svc.currency() }}</span></div>
       }
     </div>
 
     <label for="correction-reason" class="mt-5 block text-sm font-medium text-slate-700">Correction reason</label>
-    <textarea id="correction-reason" rows="3" maxlength="500" autofocus
-      [value]="correctionReason()" (input)="correctionReason.set($any($event.target).value); correctionError.set(null)"
+    <textarea id="correction-reason" rows="3" maxlength="500" autofocus [value]="correctionReason()"
+      (input)="correctionReason.set($any($event.target).value); correctionError.set(null)"
       placeholder="Example: Wrong product or quantity was recorded"
       class="mt-2 w-full resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-100"></textarea>
-    <div class="mt-1 flex justify-between text-[11px] text-slate-400"><span>Required for the audit trail · minimum 5 characters</span><span>{{ correctionReason().length }}/500</span></div>
+    <div class="mt-1 flex justify-between text-[11px] text-slate-400"><span>Required for the audit trail · minimum 5
+        characters</span><span>{{ correctionReason().length }}/500</span></div>
 
     @if (correctionError()) {
-    <div class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">{{ correctionError() }}</div>
+    <div class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">{{ correctionError() }}
+    </div>
     }
 
     <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
       <button type="button" (click)="closeCorrection()" [disabled]="svc.correcting()"
-        class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">Keep sale</button>
+        class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">Keep
+        sale</button>
       <button type="button" (click)="submitCorrection()"
         [disabled]="svc.correcting() || correctionReason().trim().length < 5"
         class="rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50">
@@ -567,7 +599,7 @@
             @let left = p.onHand - q;
 
             <button type="button" (click)="addToCart(p, 1)" [disabled]="left <= 0 || p.sellPrice === null"
-              class="row-in relative flex flex-col rounded-2xl p-4 text-left transition duration-200 active:scale-[.97] disabled:cursor-not-allowed"
+              class="row-in relative flex min-h-56 flex-col rounded-2xl p-4 text-left transition duration-200 active:scale-[.97] disabled:cursor-not-allowed"
               [class]="
               q > 0
                 ? 'bg-brand-50 ring-2 ring-brand-500'
@@ -585,19 +617,28 @@
               }
 
               <!-- Product identity -->
-              <span class="truncate pr-4 text-sm font-semibold text-slate-900">
-                {{ p.name }}
-              </span>
+              <!-- Product identity -->
+              <span class="flex min-w-0 flex-col items-start">
+                <app-product-image [productId]="p.productId" [imagePath]="p.imagePath" [imageVersion]="p.imageVersion"
+                  [name]="p.name" size="md" />
 
-              <span class="truncate font-mono text-[11px] text-slate-400">
-                {{ p.sku }}
+                <span class="mt-3 min-w-0">
+                  <span class="block line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-slate-900">
+                    {{ p.name }}
+                  </span>
+
+                  <span class="mt-0.5 block truncate font-mono text-[11px] text-slate-400">
+                    {{ p.sku }}
+                  </span>
+                </span>
               </span>
 
               <!-- Price + stock -->
-              <span class="mt-4 flex items-end justify-between gap-2">
+              <span class="mt-auto flex items-end justify-between gap-2 pt-4">
                 <span class="min-w-0">
                   @if (p.sellPrice !== null) {
-                  <span class="block text-xl font-semibold leading-none tabular-nums text-slate-900">{{ p.sellPrice | number: '1.2-2' }}</span>
+                  <span class="block text-xl font-semibold leading-none tabular-nums text-slate-900">{{ p.sellPrice |
+                    number: '1.2-2' }}</span>
                   <span class="mt-1 block text-[11px] text-slate-400">{{ svc.currency() }} · incl. VAT</span>
                   } @else {
                   <span class="block text-sm font-semibold leading-none text-amber-600">No price</span>
@@ -606,10 +647,9 @@
                 </span>
                 <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums"
                   [class]="left <= 0 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500'">
-                  @if (p.onHand < 0) { below zero } @else if (p.onHand === 0) { out of stock }
-                  @else if (left <= 0) { all in basket } @else { {{ left }} in stock }
+                  @if (p.onHand < 0) { below zero } @else if (p.onHand===0) { out of stock } @else if (left <=0) { all
+                    in basket } @else { {{ left }} in stock } </span>
                 </span>
-              </span>
             </button>
             }
 
@@ -705,12 +745,16 @@
           <ul class="space-y-2 pb-2">
             @for (l of cartLines(); track l.productId) {
             <li class="row-in rounded-xl bg-white p-3 ring-1 ring-slate-200">
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
+              <div class="flex items-start gap-3">
+                <app-product-image [productId]="l.productId" [imagePath]="l.imagePath" [imageVersion]="l.imageVersion"
+                  [name]="l.name" size="sm" />
+                <div class="min-w-0 flex-1">
                   <div class="truncate text-sm font-medium text-slate-900">{{ l.name }}</div>
-                  <div class="mt-0.5 font-mono text-[11px] tabular-nums text-slate-400">{{ l.qty }} × {{ l.sellPrice | number: '1.2-2' }}</div>
+                  <div class="mt-0.5 font-mono text-[11px] tabular-nums text-slate-400">{{ l.qty }} × {{ l.sellPrice |
+                    number: '1.2-2' }}</div>
                 </div>
-                <div class="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{{ l.lineTotal | number: '1.2-2' }}</div>
+                <div class="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{{ l.lineTotal | number: '1.2-2'
+                  }}</div>
               </div>
               <div class="mt-2 flex items-center justify-between gap-3">
                 <span class="truncate font-mono text-[11px] text-slate-400">{{ l.sku }}</span>
@@ -763,18 +807,21 @@
           @if (cartLines().length) {
           <dl class="mb-3 space-y-1 text-sm">
             <div class="flex justify-between text-slate-500">
-              <dt>Net (excl. VAT)</dt><dd class="tabular-nums">{{ totals().net | number: '1.2-2' }}</dd>
+              <dt>Net (excl. VAT)</dt>
+              <dd class="tabular-nums">{{ totals().net | number: '1.2-2' }}</dd>
             </div>
             @for (v of totals().vat; track v.rate) {
             <div class="flex justify-between text-slate-500">
-              <dt>VAT {{ v.rate }}%</dt><dd class="tabular-nums">{{ v.amount | number: '1.2-2' }}</dd>
+              <dt>VAT {{ v.rate }}%</dt>
+              <dd class="tabular-nums">{{ v.amount | number: '1.2-2' }}</dd>
             </div>
             }
           </dl>
           }
 
           <div class="mb-3 flex items-end justify-between border-t border-dashed border-slate-200 pt-3">
-            <span class="text-sm text-slate-500">Total · {{ cartUnits() }} {{ cartUnits() === 1 ? 'unit' : 'units' }}</span>
+            <span class="text-sm text-slate-500">Total · {{ cartUnits() }} {{ cartUnits() === 1 ? 'unit' : 'units'
+              }}</span>
             <span class="text-right">
               <span class="text-3xl font-semibold leading-none tabular-nums text-slate-900"
                 [class.bump]="bumpId() !== null">{{ totals().gross | number: '1.2-2' }}</span>
@@ -814,9 +861,11 @@
             </svg>
           </div>
           <div class="mt-5 text-3xl font-semibold tabular-nums text-slate-900">{{ ls.totals.gross | number: '1.2-2' }}
-            <span class="text-base font-medium text-slate-400">{{ svc.currency() }}</span></div>
+            <span class="text-base font-medium text-slate-400">{{ svc.currency() }}</span>
+          </div>
           <div class="mt-1 text-sm text-slate-500">
-            {{ ls.units }} {{ ls.units === 1 ? 'unit' : 'units' }} · {{ ls.objectName }}@if (ls.ref) { · <span class="font-mono">#{{ shortRef(ls.ref) }}</span> }
+            {{ ls.units }} {{ ls.units === 1 ? 'unit' : 'units' }} · {{ ls.objectName }}@if (ls.ref) { · <span
+              class="font-mono">#{{ shortRef(ls.ref) }}</span> }
           </div>
         </div>
 
@@ -827,27 +876,33 @@
             Receipt</div>
           <ul class="divide-y divide-slate-100">
             @for (l of ls.lines; track l.productId; let i = $index) {
-            <li class="row-in flex items-center justify-between gap-3 px-4 py-3"
-              [style.animation-delay.ms]="200 + i * 70">
-              <div class="min-w-0">
+            <li class="row-in flex items-center gap-3 px-4 py-3" [style.animation-delay.ms]="200 + i * 70">
+              <app-product-image [productId]="l.productId" [imagePath]="l.imagePath" [imageVersion]="l.imageVersion"
+                [name]="l.name" size="sm" />
+              <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-medium text-slate-900">{{ l.name }}</div>
-                <div class="font-mono text-[11px] tabular-nums text-slate-400">{{ l.qty }} × {{ l.sellPrice | number: '1.2-2' }}</div>
+                <div class="font-mono text-[11px] tabular-nums text-slate-400">{{ l.qty }} × {{ l.sellPrice | number:
+                  '1.2-2' }}</div>
               </div>
-              <span class="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{{ l.lineTotal | number: '1.2-2' }}</span>
+              <span class="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{{ l.lineTotal | number: '1.2-2'
+                }}</span>
             </li>
             }
           </ul>
           <dl class="space-y-1 border-t border-dashed border-slate-200 px-4 py-3 text-sm">
             <div class="flex justify-between text-slate-500">
-              <dt>Net (excl. VAT)</dt><dd class="tabular-nums">{{ ls.totals.net | number: '1.2-2' }}</dd>
+              <dt>Net (excl. VAT)</dt>
+              <dd class="tabular-nums">{{ ls.totals.net | number: '1.2-2' }}</dd>
             </div>
             @for (v of ls.totals.vat; track v.rate) {
             <div class="flex justify-between text-slate-500">
-              <dt>VAT {{ v.rate }}%</dt><dd class="tabular-nums">{{ v.amount | number: '1.2-2' }}</dd>
+              <dt>VAT {{ v.rate }}%</dt>
+              <dd class="tabular-nums">{{ v.amount | number: '1.2-2' }}</dd>
             </div>
             }
             <div class="flex justify-between pt-1 font-semibold text-slate-900">
-              <dt>Total</dt><dd class="tabular-nums">{{ ls.totals.gross | number: '1.2-2' }} {{ svc.currency() }}</dd>
+              <dt>Total</dt>
+              <dd class="tabular-nums">{{ ls.totals.gross | number: '1.2-2' }} {{ svc.currency() }}</dd>
             </div>
           </dl>
         </div>
@@ -869,6 +924,3 @@
     }
   </div>
 </div>
-
-
-

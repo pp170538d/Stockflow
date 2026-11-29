@@ -1,5 +1,3 @@
-
-
 import { Injectable, computed, signal } from '@angular/core';
 import { supabase } from '../../core/supabase/supabase.client';
 import { runway } from '../../core/stock/runway';
@@ -79,7 +77,7 @@ export class InventoryService {
     const [inv, mov, plans] = await Promise.all([
       supabase
         .from('inventory')
-        .select('*, product:products ( name, sku, barcode, category )')
+        .select('*, product:products ( name, sku, barcode, category, image_path, image_version )')
         .eq('object_id', objectId),
       supabase
         .from('stock_movements')

@@ -1,4 +1,3 @@
-
 <div class="mx-auto max-w-5xl pb-36">
 
   <!-- ======================= HEADER ======================= -->
@@ -244,27 +243,31 @@
         <div class="flex flex-col gap-3 p-4 pl-5 sm:flex-row sm:items-center sm:gap-4">
 
           <!-- product -->
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="truncate font-medium text-slate-900">{{ row.get('product_name')?.value }}</span>
-              @if (st === 'match') {
-              <svg class="pop h-4 w-4 shrink-0 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 12l5 5L20 7" />
-              </svg>
-              }
-            </div>
-            <div class="mt-0.5 text-xs text-slate-400">
-              <span class="font-mono">{{ row.get('product_sku')?.value }}</span>
-
-              @if (row.get('product_barcode')?.value) {
-              <span class="font-mono">
-                · {{ row.get('product_barcode')?.value }}
-              </span>
-              }
-
-              · system says <span class="font-semibold tabular-nums text-slate-600">{{ row.get('expected_qty')?.value
-                }}</span>
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <app-product-image
+              [productId]="row.get('product_id')?.value"
+              [imagePath]="row.get('image_path')?.value"
+              [imageVersion]="row.get('image_version')?.value"
+              [name]="row.get('product_name')?.value"
+              size="md"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="truncate font-medium text-slate-900">{{ row.get('product_name')?.value }}</span>
+                @if (st === 'match') {
+                <svg class="pop h-4 w-4 shrink-0 text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12l5 5L20 7" />
+                </svg>
+                }
+              </div>
+              <div class="mt-0.5 text-xs text-slate-400">
+                <span class="font-mono">{{ row.get('product_sku')?.value }}</span>
+                @if (row.get('product_barcode')?.value) {
+                <span class="font-mono"> · {{ row.get('product_barcode')?.value }}</span>
+                }
+                · system says <span class="font-semibold tabular-nums text-slate-600">{{ row.get('expected_qty')?.value }}</span>
+              </div>
             </div>
           </div>
 

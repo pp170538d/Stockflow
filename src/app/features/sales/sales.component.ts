@@ -1,5 +1,3 @@
-
-
 import { Component, HostListener, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -10,6 +8,7 @@ import { BusinessObject } from '../objects/object.model';
 import { ToastService } from '../../shared/ui/toast.service';
 import { CRITICAL_DAYS, WARNING_DAYS, MIN_SALES, runwayLabel } from '../../core/stock/runway';
 import { LocationPickerComponent } from '../../shared/ui/location-picker.component';
+import { ProductImageComponent } from '../../shared/ui/product-image.component';
 
 interface RangeOption {
   label: string;
@@ -83,7 +82,7 @@ const DAY = 86_400_000;
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, LocationPickerComponent,],
+  imports: [DatePipe, DecimalPipe, RouterLink, LocationPickerComponent, ProductImageComponent],
   templateUrl: './sales.component.html',
   styles: [`
     @keyframes rowIn {
@@ -1032,6 +1031,3 @@ function startOfToday(): Date {
   d.setHours(0, 0, 0, 0);
   return d;
 }
-
-
-

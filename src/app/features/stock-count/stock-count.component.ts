@@ -1,4 +1,3 @@
-
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -15,6 +14,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { ToastService } from '../../shared/ui/toast.service';
 import { ConfirmService } from '../../shared/ui/confirm.service';
 import { LocationPickerComponent } from '../../shared/ui/location-picker.component';
+import { ProductImageComponent } from '../../shared/ui/product-image.component';
 import {
   COUNT_OVER_REASONS, COUNT_SHORT_REASONS, CountReasonCode, ReasonOption,
 } from '../../core/stock/reason-codes';
@@ -45,7 +45,7 @@ function reasonRequiredOnVariance(group: AbstractControl): ValidationErrors | nu
 @Component({
   selector: 'app-stock-count',
   standalone: true,
-  imports: [ReactiveFormsModule, EmptyStateComponent, LocationPickerComponent,],
+  imports: [ReactiveFormsModule, EmptyStateComponent, LocationPickerComponent, ProductImageComponent],
   templateUrl: './stock-count.component.html',
   styles: [`
     @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -185,8 +185,36 @@ export class StockCountComponent implements OnInit {
     this.lastScannedProductId.set(null);
 
     await this.svc.loadCountable(objectId);
+    const countable = this.svc.countable();
+    const productIds = countable.map((r) => r.product_id);
+    const imageMap = new Map<string, { image_path: string | null; image_version: number }>();
+
+    if (productIds.length) {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, image_path, image_version')
+        .in('id', productIds);
+
+      if (error) {
+        this.toast.error(error.message);
+        this.building.set(false);
+        return;
+      }
+
+      for (const product of (data ?? []) as {
+        id: string;
+        image_path: string | null;
+        image_version: number | null;
+      }[]) {
+        imageMap.set(product.id, {
+          image_path: product.image_path ?? null,
+          image_version: Number(product.image_version ?? 0),
+        });
+      }
+    }
+
     this.lines.clear();
-    for (const r of this.svc.countable()) {
+    for (const r of countable) {
       this.lines.push(
         this.fb.group(
           {
@@ -195,6 +223,8 @@ export class StockCountComponent implements OnInit {
             product_sku: [r.sku],
             product_barcode: [r.barcode ?? null],
             category: [(r as any).category ?? ''],
+            image_path: [imageMap.get(r.product_id)?.image_path ?? null],
+            image_version: [imageMap.get(r.product_id)?.image_version ?? 0],
             expected_qty: [r.expected_qty],
             counted_qty: [null as number | null, [Validators.required, Validators.min(0)]],
             reason_code: [''],

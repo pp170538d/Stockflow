@@ -1,4 +1,3 @@
-
 import { Injectable, computed, signal } from '@angular/core';
 import { supabase } from '../../core/supabase/supabase.client';
 import { IdempotencyKey } from '../../core/idempotency';
@@ -51,6 +50,8 @@ export interface SellableProduct {
   sellPrice: number | null;
   /** VAT rate in %, e.g. 20. */
   vatRate: number;
+  imagePath: string | null;
+  imageVersion: number;
 }
 export interface SaleLineInput {
   productId: string;
@@ -305,7 +306,7 @@ export class SalesService {
     const [inv, mov] = await Promise.all([
       supabase
         .from('inventory')
-        .select('product_id, quantity, product:products ( name, sku, barcode, active, sell_price, vat_rate )')
+        .select('product_id, quantity, product:products ( name, sku, barcode, active, sell_price, vat_rate, image_path, image_version )')
         .eq('object_id', objectId),
       supabase
         .from('stock_movements')
@@ -336,6 +337,8 @@ export class SalesService {
           sellPrice: r.product.sell_price === null || r.product.sell_price === undefined
             ? null : Number(r.product.sell_price),
           vatRate: Number(r.product.vat_rate ?? 20),
+      imagePath: r.product.image_path ?? null,
+      imageVersion: Number(r.product.image_version ?? 0),
         };
       });
 
@@ -419,4 +422,3 @@ function sinceIso(rangeDays: number | null): string | null {
   d.setDate(d.getDate() - (rangeDays - 1));
   return d.toISOString();
 }
-
